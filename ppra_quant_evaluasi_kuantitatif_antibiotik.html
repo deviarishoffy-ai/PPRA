@@ -1,0 +1,2738 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPRA Quant: Evaluasi Kuantitatif Antibiotik Rumah Sakit</title>
+
+  <!-- Async Google Fonts: Plus Jakarta Sans (UI & Headings) & JetBrains Mono (Tabular Numbers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </noscript>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS & Chart.js (defer for non-blocking render) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* =========================================================================
+     * DESIGN SYSTEM: CERULEAN MIST (Pastel & Cerulean Blue)
+     * Dial: ENERGY 1 (Calm, Clinical) | RHYTHM 2 | MOTION 1 (150ms)
+     * ======================================================================= */
+    :root {
+      --bg-canvas: #F5FAFD;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #E8F4FC;
+      --bg-hover: #F0F8FD;
+
+      --primary: #007BA7;
+      --primary-hover: #006185;
+      --primary-text: #FFFFFF;
+      --pastel-accent: #D3ECFA;
+      --pastel-accent-text: #035373;
+
+      --border-soft: #CFE4F3;
+      --border-strong: #B4D4EB;
+      --text-main: #0F293A;
+      --text-muted: #4A6B82;
+
+      /* WHO AWaRe Pastel Semantic Tokens (WCAG AA >= 4.5:1) */
+      --access-bg: #DCFCE7;
+      --access-text: #166534;
+      --access-border: #BBF7D0;
+
+      --watch-bg: #FEF3C7;
+      --watch-text: #92400E;
+      --watch-border: #FDE68A;
+
+      --reserve-bg: #FEE2E2;
+      --reserve-text: #991B1B;
+      --reserve-border: #FECACA;
+
+      --shadow-cerulean: 0 8px 24px -4px rgba(0, 123, 167, 0.08);
+      --focus-ring: 0 0 0 3px rgba(0, 123, 167, 0.28);
+
+      --radius-card: 16px;
+      --radius-control: 10px;
+      --sidebar-width: 264px;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0B1923;
+      --bg-surface: #122634;
+      --bg-subtle: #1A3548;
+      --bg-hover: #1E3D52;
+
+      --primary: #38BDF8;
+      --primary-hover: #0EA5E9;
+      --primary-text: #082032;
+      --pastel-accent: rgba(56, 189, 248, 0.16);
+      --pastel-accent-text: #7DD3FC;
+
+      --border-soft: #24465E;
+      --border-strong: #325C7A;
+      --text-main: #ECF6FC;
+      --text-muted: #94B8CE;
+
+      --access-bg: rgba(34, 197, 94, 0.16);
+      --access-text: #86EFAC;
+      --access-border: rgba(34, 197, 94, 0.35);
+
+      --watch-bg: rgba(245, 158, 11, 0.16);
+      --watch-text: #FCD34D;
+      --watch-border: rgba(245, 158, 11, 0.35);
+
+      --reserve-bg: rgba(239, 68, 68, 0.16);
+      --reserve-text: #FCA5A5;
+      --reserve-border: rgba(239, 68, 68, 0.35);
+
+      --shadow-cerulean: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Surfaces */
+    .card-flat {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-card);
+    }
+
+    .card-elevated {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-cerulean);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    .border-soft {
+      border-color: var(--border-soft);
+    }
+
+    /* Focus & Pointer Discipline */
+    button:not(:disabled),
+    select:not(:disabled),
+    summary,
+    a[href] {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--primary-text);
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      min-height: 44px;
+      padding: 0 16px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-pastel {
+      background-color: var(--bg-subtle);
+      color: var(--pastel-accent-text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-control);
+      min-height: 44px;
+      padding: 0 14px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn-pastel:hover:not(:disabled) {
+      background-color: var(--pastel-accent);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-control);
+      min-height: 44px;
+      padding: 0 14px;
+      font-weight: 500;
+      font-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+    }
+
+    .btn-danger {
+      background-color: transparent;
+      color: var(--reserve-text);
+      border: 1px solid var(--reserve-border);
+      border-radius: var(--radius-control);
+      min-height: 44px;
+      padding: 0 14px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--reserve-bg);
+    }
+
+    .btn-compact {
+      min-height: 38px;
+      padding: 0 12px;
+      font-size: 0.8125rem;
+    }
+
+    @media (max-width: 640px) {
+      .btn-compact {
+        min-height: 44px;
+      }
+    }
+
+    /* Inputs & Selects */
+    .input-field {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 0.875rem;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Segmented Mode Switcher */
+    .segmented-group {
+      display: inline-flex;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-control);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented-btn {
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      transition: background-color 150ms ease, color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .segmented-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    /* Layout Shell: Collapsible Sidebar + Main Column */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      transition: transform 180ms ease, width 180ms ease;
+    }
+
+    .main-column {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 180ms ease;
+    }
+
+    /* Desktop Collapsed Sidebar */
+    body.sidebar-collapsed .sidebar {
+      width: 76px;
+    }
+
+    body.sidebar-collapsed .main-column {
+      margin-left: 76px;
+    }
+
+    body.sidebar-collapsed .sidebar-label,
+    body.sidebar-collapsed .sidebar-brand-text,
+    body.sidebar-collapsed .sidebar-footer-card {
+      display: none;
+    }
+
+    body.sidebar-collapsed .nav-item {
+      justify-content: center;
+      padding: 0;
+    }
+
+    /* Mobile Drawer Sidebar */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 41, 58, 0.45);
+      z-index: 35;
+    }
+
+    @media (max-width: 1023px) {
+      .sidebar {
+        transform: translateX(-100%);
+        width: 272px !important;
+      }
+      .main-column {
+        margin-left: 0 !important;
+      }
+      body.mobile-drawer-open .sidebar {
+        transform: translateX(0);
+      }
+      body.mobile-drawer-open .sidebar-backdrop {
+        display: block;
+      }
+      body.sidebar-collapsed .sidebar-label,
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .sidebar-footer-card {
+        display: block;
+      }
+      body.sidebar-collapsed .nav-item {
+        justify-content: flex-start;
+        padding: 0 12px;
+      }
+    }
+
+    .nav-item {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .nav-item:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .nav-item[aria-current="page"] {
+      background-color: var(--pastel-accent);
+      color: var(--pastel-accent-text);
+      border-color: var(--border-strong);
+    }
+
+    /* Pill Badges (strictly 9999px only for AWaRe & DU 90% status) */
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .pill-access {
+      background-color: var(--access-bg);
+      color: var(--access-text);
+      border: 1px solid var(--access-border);
+    }
+
+    .pill-watch {
+      background-color: var(--watch-bg);
+      color: var(--watch-text);
+      border: 1px solid var(--watch-border);
+    }
+
+    .pill-reserve {
+      background-color: var(--reserve-bg);
+      color: var(--reserve-text);
+      border: 1px solid var(--reserve-border);
+    }
+
+    .pill-du90 {
+      background-color: var(--pastel-accent);
+      color: var(--pastel-accent-text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .pill-neutral {
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-soft);
+    }
+
+    .tag-rect {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+
+    /* Tables */
+    .cerulean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .cerulean-table th {
+      text-align: left;
+      padding: 11px 14px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+
+    .cerulean-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: middle;
+    }
+
+    .cerulean-table tbody tr:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .du90-divider td {
+      border-bottom: 2px dashed var(--primary);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 14px;
+      background-color: var(--bg-subtle);
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--primary);
+      background-color: var(--pastel-accent);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 41, 58, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-cerulean);
+    }
+
+    /* Toast */
+    .toast-region {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 40px);
+    }
+
+    .toast-item {
+      background-color: var(--text-main);
+      color: var(--bg-surface);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-cerulean);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
+    /* Print Stylesheet */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #0F293A !important;
+      }
+      .sidebar, .sidebar-backdrop, header, footer, .no-print, .modal-backdrop, .toast-region {
+        display: none !important;
+      }
+      .main-column {
+        margin-left: 0 !important;
+      }
+      .card-flat, .card-elevated {
+        box-shadow: none !important;
+        border: 1px solid #CFE4F3 !important;
+        break-inside: avoid;
+      }
+      .print-only-header {
+        display: block !important;
+      }
+    }
+
+    .print-only-header {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- =================================================================== -->
+    <!-- SIDEBAR NAVIGATION -->
+    <!-- =================================================================== -->
+    <aside id="appSidebar" class="sidebar" aria-label="Menu navigasi utama">
+      <div class="p-4 border-b border-soft flex items-center justify-between gap-2" style="min-height: 68px;">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0" style="background-color: var(--primary); color: var(--primary-text);" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3h6"></path>
+              <path d="M10 3v6.5L5.2 18.2A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-2.8L14 9.5V3"></path>
+              <path d="M8.5 14h7"></path>
+            </svg>
+          </div>
+          <div class="sidebar-brand-text min-w-0">
+            <div class="font-bold text-base tracking-tight truncate">PPRA Quant</div>
+            <div class="text-xs text-muted truncate">Evaluasi Antibiotik RS</div>
+          </div>
+        </div>
+        <button id="closeMobileDrawerBtn" type="button" class="btn-secondary btn-compact lg:hidden" style="min-width: 40px; padding: 0;" aria-label="Tutup menu navigasi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <nav class="p-3 space-y-1.5 flex-1 overflow-y-auto">
+        <button type="button" class="nav-item" data-view="analysis" aria-current="page">
+          <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+          <span class="sidebar-label truncate">Ringkasan &amp; Analisis</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="input">
+          <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <span class="sidebar-label truncate flex-1">Input &amp; Data Mentah</span>
+          <span id="sidebarRecordCount" class="sidebar-label tag-rect font-mono-num">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="master">
+          <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span class="sidebar-label truncate flex-1">Master WHO ATC/DDD</span>
+          <span id="sidebarMasterCount" class="sidebar-label tag-rect font-mono-num">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="cloud">
+          <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+          <span class="sidebar-label truncate">Cloud &amp; Google Sheets</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer: Sync Status & Quick Sample/Clear Controls -->
+      <div class="p-3 border-t border-soft sidebar-footer-card space-y-2">
+        <div class="surface-subtle p-3 space-y-1">
+          <div class="text-xs font-semibold text-muted">Status Penyimpanan</div>
+          <div id="cloudStatusText" class="text-xs font-semibold" style="color: var(--primary);">Menyiapkan penyimpanan...</div>
+          <div id="activePeriodLabel" class="text-[11px] text-muted truncate">Periode: Laporan Aktif</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- MAIN COLUMN: TOPBAR + CONTENT -->
+    <!-- =================================================================== -->
+    <div class="main-column">
+      <!-- Print-only Header -->
+      <div class="print-only-header p-4 border-b border-soft mb-4">
+        <div class="text-xl font-bold">Laporan Evaluasi Kuantitatif Penggunaan Antibiotik (PPRA)</div>
+        <p id="printMetaText" class="text-xs mt-1"></p>
+      </div>
+
+      <!-- Clean Topbar -->
+      <header class="sticky top-0 z-30 border-b border-soft no-print" style="background-color: var(--bg-surface);">
+        <div class="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <!-- Left: Sidebar Toggle & Service Mode Switcher -->
+          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <button id="mobileMenuBtn" type="button" class="btn-secondary lg:hidden" style="min-width: 44px; padding: 0;" aria-label="Buka menu navigasi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <button id="desktopCollapseBtn" type="button" class="btn-secondary hidden lg:inline-flex" style="min-width: 40px; min-height: 40px; padding: 0;" aria-label="Ciutkan atau lebarkan sidebar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+            </button>
+
+            <div class="segmented-group" role="group" aria-label="Pilih mode layanan">
+              <button id="modeInapBtn" type="button" class="segmented-btn" aria-pressed="true">Rawat Inap</button>
+              <button id="modeJalanBtn" type="button" class="segmented-btn" aria-pressed="false">Rawat Jalan</button>
+            </div>
+
+            <!-- KSM Filter Select -->
+            <div class="flex items-center gap-2">
+              <label for="topbarKsmSelect" class="text-xs font-semibold text-muted hidden sm:inline">Filter KSM:</label>
+              <select id="topbarKsmSelect" class="input-field" style="min-height: 40px; width: auto; min-width: 170px; padding-top: 6px; padding-bottom: 6px;">
+                <option value="ALL">Gabungan Seluruh RS</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right: Export, Print, Theme Toggle -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="topbarExportBtn" type="button" class="btn-primary btn-compact" style="min-height: 40px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Export Excel</span>
+            </button>
+            <button id="topbarPrintBtn" type="button" class="btn-pastel btn-compact" style="min-height: 40px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+              <span class="hidden sm:inline">Cetak / PDF</span>
+            </button>
+            <button id="themeToggleBtn" type="button" class="btn-secondary" style="min-width: 40px; min-height: 40px; padding: 0;" aria-label="Ubah tema terang atau gelap">
+              <svg id="iconSun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+              <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1400px] w-full mx-auto space-y-6">
+
+        <!-- Page Heading Row (Single H1) -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 id="mainPageTitle" class="text-2xl font-bold tracking-tight">Ringkasan Evaluasi Kuantitatif Antibiotik</h1>
+            <p id="mainPageSubtitle" class="text-sm text-muted mt-1">Analisis otomatis metode WHO ATC/DDD, profil DU 90%, kategori WHO AWaRe, dan perbandingan antar KSM.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="loadSampleTopBtn" type="button" class="btn-pastel btn-compact">Muat Data Contoh (Simulasi TW 3 2026)</button>
+            <button id="clearDataTopBtn" type="button" class="btn-secondary btn-compact">Kosongkan Data</button>
+          </div>
+        </div>
+
+        <!-- Sample Data Notice Banner -->
+        <div id="sampleBanner" class="hidden surface-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="border-left: 4px solid var(--primary);">
+          <div class="text-sm flex flex-wrap items-center gap-2">
+            <span class="pill-badge pill-du90">Data Simulasi</span>
+            <span>Menampilkan contoh rekap 6 KSM (TW 3 2026) untuk pratinjau langsung. Unggah file Excel Anda di menu Input &amp; Data Mentah untuk evaluasi data asli.</span>
+          </div>
+          <button id="dismissSampleBtn" type="button" class="btn-secondary btn-compact shrink-0">Kosongkan Data</button>
+        </div>
+
+        <!-- Unmatched Antibiotics Banner -->
+        <div id="unmatchedBanner" class="hidden card-flat p-4" style="border-left: 4px solid var(--reserve-text);">
+          <div class="space-y-2">
+            <h2 class="text-sm font-bold" style="color: var(--reserve-text);">Antibiotik Belum Terdaftar di Master WHO</h2>
+            <p class="text-xs text-muted">Beberapa nama antibiotik dari data mentah belum cocok dengan tabel Master WHO ATC/DDD. Klik tombol di bawah untuk menambahkannya agar masuk ke perhitungan.</p>
+            <div id="unmatchedList" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: RINGKASAN & ANALISIS -->
+        <!-- =============================================================== -->
+        <section id="viewAnalysis" class="space-y-6">
+
+          <!-- Empty State -->
+          <div id="analysisEmptyState" class="card-elevated p-8 sm:p-12 text-center max-w-2xl mx-auto my-4">
+            <div class="w-12 h-12 rounded-[12px] mx-auto mb-4 flex items-center justify-center" style="background-color: var(--bg-subtle); color: var(--primary);" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            </div>
+            <h2 class="text-lg font-bold mb-2">Belum Ada Data Penggunaan Antibiotik</h2>
+            <p class="text-sm text-muted mb-6 max-w-md mx-auto">
+              Unggah file Excel atau CSV rekap PPRA rumah sakit Anda (seperti REKAP PPRA TW 3 2026.xlsx) atau muat data simulasi untuk melihat perhitungan DDD/100 Hari Rawat, DU 90%, dan grafik WHO AWaRe.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button id="emptyUploadBtn" type="button" class="btn-primary w-full sm:w-auto">Unggah File Excel / CSV</button>
+              <button id="emptySampleBtn" type="button" class="btn-pastel w-full sm:w-auto">Muat Data Contoh (Simulasi TW 3 2026)</button>
+            </div>
+          </div>
+
+          <!-- Active Dashboard Content -->
+          <div id="analysisDashboard" class="hidden space-y-6">
+
+            <!-- Denominator Configuration Card -->
+            <div class="card-flat p-4 sm:p-5 space-y-3 no-print">
+              <div id="inpatientDenomBox" class="space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-sm font-bold">Pengaturan Denominator Rawat Inap (Total Hari Rawat / LOS)</h2>
+                    <p class="text-xs text-muted">Pilih input LOS langsung dari data pasien atau hitung otomatis dengan rumus Bed x BOR (%) x Jumlah Hari.</p>
+                  </div>
+                  <div class="segmented-group" role="group" aria-label="Metode denominator rawat inap">
+                    <button id="denomDirectBtn" type="button" class="segmented-btn" style="min-height: 34px; padding: 4px 12px;" aria-pressed="true">Input LOS Langsung</button>
+                    <button id="denomBorBtn" type="button" class="segmented-btn" style="min-height: 34px; padding: 4px 12px;" aria-pressed="false">Bed x BOR x Hari</button>
+                  </div>
+                </div>
+
+                <div id="denomDirectFields" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                  <div class="md:col-span-4">
+                    <label for="directLosInput" class="block text-xs font-semibold text-muted mb-1">Total Hari Rawat (LOS) untuk <span class="activeKsmText">Gabungan Seluruh RS</span></label>
+                    <input id="directLosInput" type="number" step="0.01" min="0" class="input-field font-mono-num" placeholder="Contoh: 1250">
+                  </div>
+                  <div class="md:col-span-5">
+                    <label for="losStrategySelect" class="block text-xs font-semibold text-muted mb-1">Aturan Penjumlahan LOS Data Mentah</label>
+                    <select id="losStrategySelect" class="input-field">
+                      <option value="sum_filled">Jumlahkan LOS baris terisi (standar rekap RS)</option>
+                      <option value="dedup_rm">Deduplikasi LOS per No. RM unik</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-3">
+                    <button id="resetLosBtn" type="button" class="btn-secondary w-full">Gunakan LOS Data</button>
+                  </div>
+                </div>
+
+                <div id="denomBorFields" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <label for="borBedsInput" class="block text-xs font-semibold text-muted mb-1">Jumlah Tempat Tidur (Bed)</label>
+                    <input id="borBedsInput" type="number" step="1" min="1" class="input-field font-mono-num" placeholder="120">
+                  </div>
+                  <div>
+                    <label for="borPercentInput" class="block text-xs font-semibold text-muted mb-1">BOR (%)</label>
+                    <input id="borPercentInput" type="number" step="0.1" min="0" max="100" class="input-field font-mono-num" placeholder="75">
+                  </div>
+                  <div>
+                    <label for="borDaysInput" class="block text-xs font-semibold text-muted mb-1">Jumlah Hari Periode</label>
+                    <input id="borDaysInput" type="number" step="1" min="1" class="input-field font-mono-num" placeholder="92">
+                  </div>
+                  <div class="surface-subtle px-3 py-2 flex flex-col justify-center" style="min-height: 44px;">
+                    <span class="text-[11px] text-muted">Hasil Denominator (Hari Rawat)</span>
+                    <span id="borComputedText" class="font-mono-num text-sm font-bold" style="color: var(--primary);">0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="outpatientDenomBox" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-5">
+                  <label for="outpatientVisitsInput" class="block text-xs font-semibold text-muted mb-1">Total Kunjungan Pasien Rawat Jalan (<span class="activeKsmText">Gabungan Seluruh RS</span>)</label>
+                  <input id="outpatientVisitsInput" type="number" step="1" min="1" class="input-field font-mono-num" placeholder="Contoh: 4500">
+                </div>
+                <div class="sm:col-span-7 text-xs text-muted pb-2">
+                  Evaluasi rawat jalan menggunakan satuan standar <strong class="font-semibold">DDD / 1.000 Kunjungan</strong>: <span class="font-mono-num">(Total DDD / Total Kunjungan) x 1.000</span>.
+                </div>
+              </div>
+            </div>
+
+            <!-- Pediatric DOT Note -->
+            <div id="pediatricNotice" class="hidden surface-subtle p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-left: 4px solid var(--primary);">
+              <div class="space-y-1">
+                <h2 class="text-sm font-bold" style="color: var(--pastel-accent-text);">Catatan Klinis Pediatri: Gunakan DOT / 1.000 Hari Rawat</h2>
+                <p class="text-xs text-muted">Nilai DDD WHO berbasis dosis dewasa (70 kg). Pada KSM Anak, gunakan kolom DOT / 1.000 Hari Rawat pada tabel sebagai indikator utama bersama profil DU 90%.</p>
+              </div>
+              <div class="card-flat px-4 py-2 shrink-0 text-right">
+                <div class="text-[11px] text-muted">Total DOT / 1.000 HR</div>
+                <div id="pediatricTotalDot" class="font-mono-num text-base font-bold" style="color: var(--primary);">0,00</div>
+              </div>
+            </div>
+
+            <!-- Main KPI Strip (Elevated Cards with Cerulean Tinted Shadow) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div class="card-elevated p-5">
+                <div id="kpiRateLabel" class="text-xs font-semibold uppercase tracking-wider text-muted">Total DDD / 100 Hari Rawat</div>
+                <div id="kpiRateValue" class="font-mono-num text-3xl font-bold mt-2" style="color: var(--primary);">0,00</div>
+                <div id="kpiTotalDddSub" class="text-xs text-muted mt-1.5 font-mono-num">Total DDD: 0,00</div>
+              </div>
+
+              <div class="card-elevated p-5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-muted">Persentase WHO Access</div>
+                <div class="flex items-center gap-2 mt-2">
+                  <span id="kpiAccessValue" class="font-mono-num text-3xl font-bold">0,0%</span>
+                  <span id="kpiAccessPill" class="pill-badge pill-neutral">Target &gt;= 60%</span>
+                </div>
+                <div id="kpiAwareSub" class="text-xs text-muted mt-1.5 font-mono-num">Watch: 0,0% | Reserve: 0,0%</div>
+              </div>
+
+              <div class="card-elevated p-5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-muted">Obat di Segmen DU 90%</div>
+                <div id="kpiDu90Value" class="font-mono-num text-3xl font-bold mt-2">0 / 0</div>
+                <div class="text-xs text-muted mt-1.5">Jenis antibiotik prioritas audit</div>
+              </div>
+
+              <div class="card-elevated p-5">
+                <div id="kpiDenomLabel" class="text-xs font-semibold uppercase tracking-wider text-muted">Total Hari Rawat (LOS)</div>
+                <div id="kpiDenomValue" class="font-mono-num text-3xl font-bold mt-2">0</div>
+                <div id="kpiRecordsSub" class="text-xs text-muted mt-1.5 font-mono-num">0 baris | 0 No. RM unik</div>
+              </div>
+            </div>
+
+            <!-- Charts Grid (Rhythm 2: 8-col Pareto + 4-col AWaRe, then 12-col KSM Compare) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Chart 1: Pareto DU 90% -->
+              <div class="card-flat p-5 lg:col-span-8">
+                <div class="mb-4">
+                  <h2 class="text-base font-bold">Antibiotik mana yang mendominasi 90% penggunaan? (Kurva Pareto DU 90%)</h2>
+                  <p class="text-xs text-muted mt-0.5">Batang biru cerulean menunjukkan antibiotik dalam segmen DU 90% yang menjadi prioritas evaluasi kepatuhan Formularium RS.</p>
+                </div>
+                <div class="relative w-full" style="height: 310px;">
+                  <canvas id="paretoChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Chart 2: WHO AWaRe -->
+              <div class="card-flat p-5 lg:col-span-4 flex flex-col justify-between">
+                <div class="mb-4">
+                  <h2 class="text-base font-bold">Bagaimana proporsi kategori WHO AWaRe?</h2>
+                  <p class="text-xs text-muted mt-0.5">Berdasarkan proporsi Total DDD. Standar WHO menargetkan kelompok Access minimal 60%.</p>
+                </div>
+                <div class="relative w-full" style="height: 220px;">
+                  <canvas id="awareChart"></canvas>
+                </div>
+                <div id="awareLegendRow" class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-soft text-center text-xs"></div>
+              </div>
+
+              <!-- Chart 3: KSM Comparison -->
+              <div id="ksmChartCard" class="hidden card-flat p-5 lg:col-span-12">
+                <div class="mb-4">
+                  <h2 class="text-base font-bold">Bagaimana perbandingan beban antibiotik antar KSM?</h2>
+                  <p class="text-xs text-muted mt-0.5">Membandingkan intensitas penggunaan antibiotik pada setiap kelompok staf medis dalam periode evaluasi yang sama.</p>
+                </div>
+                <div class="relative w-full" style="height: 260px;">
+                  <canvas id="ksmCompareChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Main DU 90% Ranking Table -->
+            <div class="card-flat overflow-hidden">
+              <div class="p-5 border-b border-soft flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold">Tabel Peringkat Kuantitatif Antibiotik dan Profil DU 90%</h2>
+                  <p class="text-xs text-muted mt-0.5">Diurutkan dari nilai tertinggi ke terendah. Garis putus-putus biru menandai batas segmen DU 90%.</p>
+                </div>
+                <span id="tableScopeTag" class="tag-rect">Gabungan Seluruh RS</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="cerulean-table">
+                  <thead>
+                    <tr>
+                      <th class="text-center">Peringkat</th>
+                      <th>Nama Antibiotik</th>
+                      <th>Kode ATC</th>
+                      <th>Kategori AWaRe</th>
+                      <th class="text-right">Total Gram</th>
+                      <th class="text-right">DDD WHO (g)</th>
+                      <th class="text-right">Total DDD</th>
+                      <th class="text-right" id="colRateHeader">DDD / 100 HR</th>
+                      <th class="text-right" id="colDotHeader">DOT / 1.000 HR</th>
+                      <th class="text-right">% Proporsi</th>
+                      <th class="text-right">% Kumulatif</th>
+                      <th>Status DU 90%</th>
+                    </tr>
+                  </thead>
+                  <tbody id="du90TableBody"></tbody>
+                  <tfoot id="du90TableFoot"></tfoot>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: INPUT & DATA MENTAH -->
+        <!-- =============================================================== -->
+        <section id="viewInput" class="hidden space-y-6">
+
+          <!-- Excel / CSV Importer -->
+          <div class="card-flat p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold">Impor File Excel atau CSV (Deteksi Otomatis)</h2>
+                <p class="text-xs text-muted mt-0.5">Mendukung file seperti REKAP PPRA TW 3 2026.xlsx, konversi desimal koma (misal 2,25), rute default IV, deteksi ORAL/PO, serta baris LOS kosong pada No. RM yang sama.</p>
+              </div>
+              <button id="downloadTemplateBtn" type="button" class="btn-pastel btn-compact shrink-0">Unduh Template Excel</button>
+            </div>
+
+            <div id="dropzone" class="dropzone p-6 sm:p-8 text-center">
+              <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" class="sr-only">
+              <div class="w-11 h-11 rounded-[12px] mx-auto mb-3 flex items-center justify-center" style="background-color: var(--bg-surface); border: 1px solid var(--border-soft); color: var(--primary);" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              </div>
+              <p class="text-sm font-semibold">Tarik dan letakkan file Excel (.xlsx/.xls) atau CSV di sini</p>
+              <p class="text-xs text-muted mt-1 mb-4">Pemilihan sheet dan pemetaan kolom dilakukan otomatis</p>
+              <button id="triggerFileBtn" type="button" class="btn-primary">Pilih File dari Perangkat</button>
+            </div>
+
+            <!-- Sheet & Column Mapping Box -->
+            <div id="importPreviewBox" class="hidden surface-subtle p-4 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-soft">
+                <div>
+                  <h3 id="importFileName" class="text-sm font-bold">Pratinjau File</h3>
+                  <p id="importFileMeta" class="text-xs text-muted"></p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label for="sheetSelect" class="text-xs font-semibold text-muted">Pilih Sheet:</label>
+                  <select id="sheetSelect" class="input-field" style="min-height: 38px; width: auto; min-width: 170px;"></select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label for="mapRm" class="block text-xs font-semibold text-muted mb-1">Kolom No. RM</label>
+                  <select id="mapRm" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="mapKsm" class="block text-xs font-semibold text-muted mb-1">Kolom KSM / Poli</label>
+                  <select id="mapKsm" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="mapAntibiotic" class="block text-xs font-semibold text-muted mb-1">Kolom Nama Antibiotik *</label>
+                  <select id="mapAntibiotic" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="mapGrams" class="block text-xs font-semibold text-muted mb-1">Kolom Total Gram *</label>
+                  <select id="mapGrams" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="mapLos" class="block text-xs font-semibold text-muted mb-1">Kolom Lama Rawat (LOS)</label>
+                  <select id="mapLos" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="mapRoute" class="block text-xs font-semibold text-muted mb-1">Kolom Rute (Default IV)</label>
+                  <select id="mapRoute" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="mapDot" class="block text-xs font-semibold text-muted mb-1">Kolom Lama Pemberian (DOT)</label>
+                  <select id="mapDot" class="input-field" style="min-height: 38px;"></select>
+                </div>
+                <div>
+                  <label for="importModeSelect" class="block text-xs font-semibold text-muted mb-1">Tindakan Impor</label>
+                  <select id="importModeSelect" class="input-field" style="min-height: 38px;">
+                    <option value="replace">Ganti seluruh data aktif</option>
+                    <option value="append">Tambahkan ke data aktif</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <button id="cancelImportBtn" type="button" class="btn-secondary btn-compact">Batal</button>
+                <button id="confirmImportBtn" type="button" class="btn-primary btn-compact">Proses dan Hitung Data</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Manual Entry Form -->
+          <div class="card-flat p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-bold">Tambah Baris Penggunaan Antibiotik (Manual)</h2>
+              <p class="text-xs text-muted mt-0.5">Rute bawaan adalah IV. Ubah ke ORAL bila obat diberikan peroral.</p>
+            </div>
+            <form id="manualEntryForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label for="manualRm" class="block text-xs font-semibold text-muted mb-1">No. Rekam Medis</label>
+                <input id="manualRm" type="text" class="input-field font-mono-num" placeholder="00451289">
+              </div>
+              <div>
+                <label for="manualKsm" class="block text-xs font-semibold text-muted mb-1">KSM / Poli *</label>
+                <input id="manualKsm" type="text" required list="ksmDatalist" class="input-field" placeholder="KSM IPD">
+                <datalist id="ksmDatalist"></datalist>
+              </div>
+              <div>
+                <label for="manualAntibiotic" class="block text-xs font-semibold text-muted mb-1">Nama Antibiotik *</label>
+                <input id="manualAntibiotic" type="text" required list="antibioticDatalist" class="input-field" placeholder="Ketik nama obat...">
+                <datalist id="antibioticDatalist"></datalist>
+              </div>
+              <div>
+                <label for="manualRoute" class="block text-xs font-semibold text-muted mb-1">Rute Pemberian</label>
+                <select id="manualRoute" class="input-field">
+                  <option value="IV" selected>IV (Parenteral / Default)</option>
+                  <option value="ORAL">ORAL (Peroral)</option>
+                </select>
+              </div>
+              <div>
+                <label for="manualGrams" class="block text-xs font-semibold text-muted mb-1">Total Pemakaian (Gram) *</label>
+                <input id="manualGrams" type="text" required class="input-field font-mono-num" placeholder="Contoh: 4 atau 2,25">
+              </div>
+              <div>
+                <label for="manualLos" class="block text-xs font-semibold text-muted mb-1">Lama Rawat / LOS (Hari)</label>
+                <input id="manualLos" type="number" step="1" min="0" class="input-field font-mono-num" placeholder="Kosongkan bila baris ke-2 pasien sama">
+              </div>
+              <div>
+                <label for="manualDot" class="block text-xs font-semibold text-muted mb-1">Lama Pemberian / DOT (Hari)</label>
+                <input id="manualDot" type="number" step="1" min="0" class="input-field font-mono-num" placeholder="Opsional">
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="btn-primary w-full">Tambah Baris</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Raw Data Table -->
+          <div class="card-flat overflow-hidden">
+            <div class="p-5 border-b border-soft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold">Tabel Data Mentah Aktif</h2>
+                <p id="rawCountInfo" class="text-xs text-muted mt-0.5">Menampilkan 0 baris</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="rawSearchInput" class="sr-only">Cari data mentah</label>
+                <input id="rawSearchInput" type="search" class="input-field" style="min-height: 38px; width: 230px;" placeholder="Cari No. RM, KSM, atau obat...">
+                <button id="clearRawBtn" type="button" class="btn-danger btn-compact">Hapus Semua</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+              <table class="cerulean-table">
+                <thead class="sticky top-0 z-10">
+                  <tr>
+                    <th>No</th>
+                    <th>No. RM</th>
+                    <th>KSM / Poli</th>
+                    <th>Antibiotik</th>
+                    <th>Rute</th>
+                    <th class="text-right">Gram</th>
+                    <th class="text-right">LOS</th>
+                    <th class="text-right">DOT</th>
+                    <th>Status WHO</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="rawTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 3: MASTER WHO ATC/DDD -->
+        <!-- =============================================================== -->
+        <section id="viewMaster" class="hidden space-y-6">
+          <div class="card-flat p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold">Database Standar WHO ATC/DDD dan Kategori WHO AWaRe</h2>
+                <p class="text-xs text-muted mt-0.5">Mencakup seluruh antibiotik standar rumah sakit serta daftar obat dari REKAP PPRA TW 3 2026. Anda dapat menambah atau memperbarui entri sesuai formularium RS.</p>
+              </div>
+              <button id="resetMasterBtn" type="button" class="btn-secondary btn-compact shrink-0">Reset Standar WHO</button>
+            </div>
+
+            <form id="masterForm" class="surface-subtle p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+              <input type="hidden" id="masterEditIndex" value="-1">
+              <div class="lg:col-span-2">
+                <label for="masterName" class="block text-xs font-semibold text-muted mb-1">Nama Generik Antibiotik *</label>
+                <input id="masterName" type="text" required class="input-field" placeholder="CEFTRIAXONE">
+              </div>
+              <div>
+                <label for="masterRoute" class="block text-xs font-semibold text-muted mb-1">Rute *</label>
+                <select id="masterRoute" class="input-field">
+                  <option value="IV">IV</option>
+                  <option value="ORAL">ORAL</option>
+                </select>
+              </div>
+              <div>
+                <label for="masterAtc" class="block text-xs font-semibold text-muted mb-1">Kode ATC *</label>
+                <input id="masterAtc" type="text" required class="input-field font-mono-num" placeholder="J01DD04">
+              </div>
+              <div>
+                <label for="masterDdd" class="block text-xs font-semibold text-muted mb-1">DDD WHO (gram) *</label>
+                <input id="masterDdd" type="number" step="0.001" min="0.001" required class="input-field font-mono-num" placeholder="2.0">
+              </div>
+              <div>
+                <label for="masterAware" class="block text-xs font-semibold text-muted mb-1">Kategori AWaRe *</label>
+                <select id="masterAware" class="input-field">
+                  <option value="Access">Access</option>
+                  <option value="Watch">Watch</option>
+                  <option value="Reserve">Reserve</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2 lg:col-span-6 flex justify-end gap-2">
+                <button id="cancelMasterEditBtn" type="button" class="hidden btn-secondary btn-compact">Batal Edit</button>
+                <button id="submitMasterBtn" type="submit" class="btn-primary btn-compact">Simpan ke Master WHO</button>
+              </div>
+            </form>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label for="masterSearchInput" class="sr-only">Cari Master WHO</label>
+              <input id="masterSearchInput" type="search" class="input-field sm:max-w-xs" placeholder="Cari nama obat, kode ATC, AWaRe...">
+              <div id="masterCountInfo" class="text-xs text-muted font-mono-num"></div>
+            </div>
+
+            <div class="overflow-x-auto max-h-[480px] overflow-y-auto border border-soft rounded-[12px]">
+              <table class="cerulean-table">
+                <thead class="sticky top-0 z-10">
+                  <tr>
+                    <th>Nama Antibiotik</th>
+                    <th>Rute</th>
+                    <th>Kode ATC</th>
+                    <th class="text-right">DDD WHO (g)</th>
+                    <th>Kategori AWaRe</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="masterTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 4: CLOUD & GOOGLE SHEETS -->
+        <!-- =============================================================== -->
+        <section id="viewCloud" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Cloud Period Storage -->
+            <div class="card-flat p-5 lg:col-span-6 space-y-4">
+              <div>
+                <h2 class="text-base font-bold">Penyimpanan Periode Laporan (Cloud / Lokal)</h2>
+                <p class="text-xs text-muted mt-0.5">Simpan laporan per triwulan atau bulan ke penyimpanan cloud (otomatis beralih ke penyimpanan lokal bila offline).</p>
+              </div>
+
+              <form id="savePeriodForm" class="space-y-3">
+                <div>
+                  <label for="periodNameInput" class="block text-xs font-semibold text-muted mb-1">Nama Periode Laporan</label>
+                  <input id="periodNameInput" type="text" required class="input-field" placeholder="Contoh: Rekap PPRA TW 3 2026 - Rawat Inap">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" class="btn-primary btn-compact">Simpan Periode Aktif</button>
+                  <button id="newPeriodBtn" type="button" class="btn-secondary btn-compact">Mulai Periode Baru</button>
+                </div>
+              </form>
+
+              <div class="pt-3 border-t border-soft space-y-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Daftar Periode Tersimpan</h3>
+                <div id="savedPeriodsList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+              </div>
+            </div>
+
+            <!-- Google Sheets Integration -->
+            <div class="card-flat p-5 lg:col-span-6 space-y-4">
+              <div>
+                <h2 class="text-base font-bold">Integrasi Google Sheets (Apps Script)</h2>
+                <p class="text-xs text-muted mt-0.5">Kirim otomatis ringkasan Gabungan RS, Perbandingan KSM, sheet per KSM, dan Data Olahan langsung ke Google Spreadsheet Anda.</p>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label for="sheetsUrlInput" class="block text-xs font-semibold text-muted mb-1">URL Web App Google Apps Script</label>
+                  <input id="sheetsUrlInput" type="url" class="input-field font-mono-num" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="saveSheetsUrlBtn" type="button" class="btn-secondary btn-compact">Simpan URL</button>
+                  <button id="syncSheetsBtn" type="button" class="btn-primary btn-compact">Kirim Rekap ke Google Sheets</button>
+                </div>
+                <div id="sheetsStatusMsg" class="hidden text-xs font-semibold"></div>
+              </div>
+
+              <div class="surface-subtle p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-bold">Kode Google Apps Script Siap Pakai</h3>
+                  <button id="copyAppsScriptBtn" type="button" class="btn-pastel btn-compact">Salin Kode</button>
+                </div>
+                <pre id="appsScriptCode" class="p-3 rounded-[10px] overflow-x-auto font-mono-num text-[11px] leading-relaxed" style="background-color: var(--bg-surface); border: 1px solid var(--border-soft); color: var(--text-main);">function doGet() {
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', app: 'PPRA Quant' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    function writeSheet(name, rows) {
+      var safeName = String(name).replace(/[\\\/\?\*\[\]]/g, '').substring(0, 31);
+      var sheet = ss.getSheetByName(safeName) || ss.insertSheet(safeName);
+      sheet.clearContents();
+      if (rows && rows.length > 0) {
+        sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+        sheet.getRange(1, 1, 1, rows[0].length).setFontWeight('bold');
+      }
+    }
+
+    if (payload.gabunganRows) writeSheet('Ringkasan_Total', payload.gabunganRows);
+    if (payload.ksmCompareRows) writeSheet('Perbandingan_KSM', payload.ksmCompareRows);
+    if (payload.perKsmSheets) {
+      Object.keys(payload.perKsmSheets).forEach(function(ksmName) {
+        writeSheet('DDD_' + ksmName, payload.perKsmSheets[ksmName]);
+      });
+    }
+    if (payload.rawRows) writeSheet('Data_Mentah', payload.rawRows);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Footer -->
+      <footer class="border-t border-soft px-4 sm:px-6 py-4 text-xs text-muted flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <p>Referensi: WHO ATC/DDD Index, WHO AWaRe Classification 2023, dan Permenkes RI No. 8 Tahun 2015 tentang PPRA.</p>
+        <p id="footerUserId" class="font-mono-num"></p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirmModal" class="hidden modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-panel p-5 space-y-4" style="max-width: 440px;">
+      <h2 id="confirmTitle" class="text-base font-bold">Konfirmasi Tindakan</h2>
+      <p id="confirmMessage" class="text-sm text-muted"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" type="button" class="btn-secondary btn-compact">Batal</button>
+        <button id="confirmOkBtn" type="button" class="btn-danger btn-compact">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Region -->
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* 1. MASTER WHO ATC/DDD & AWaRe 2023 (Includes all REKAP PPRA TW 3 2026 antibiotics) */
+    const DEFAULT_WHO_MASTER = [
+      { name: "AMIKACIN", route: "IV", atc: "J01GB06", ddd: 1.0, aware: "Access" },
+      { name: "AMOXICILLIN", route: "ORAL", atc: "J01CA04", ddd: 1.5, aware: "Access" },
+      { name: "AMOXICILLIN", route: "IV", atc: "J01CA04", ddd: 3.0, aware: "Access" },
+      { name: "AMOXICILLIN CLAVULANATE", route: "ORAL", atc: "J01CR02", ddd: 1.5, aware: "Access" },
+      { name: "AMOXICILLIN CLAVULANATE", route: "IV", atc: "J01CR02", ddd: 3.0, aware: "Access" },
+      { name: "AMPICILLIN", route: "IV", atc: "J01CA01", ddd: 6.0, aware: "Access" },
+      { name: "AMPICILLIN", route: "ORAL", atc: "J01CA01", ddd: 2.0, aware: "Access" },
+      { name: "AMPICILLIN SULBACTAM", route: "IV", atc: "J01CR01", ddd: 6.0, aware: "Access" },
+      { name: "AZITHROMYCIN", route: "ORAL", atc: "J01FA10", ddd: 0.3, aware: "Watch" },
+      { name: "AZITHROMYCIN", route: "IV", atc: "J01FA10", ddd: 0.5, aware: "Watch" },
+      { name: "CEFADROXIL", route: "ORAL", atc: "J01DB05", ddd: 2.0, aware: "Access" },
+      { name: "CEFAZOLIN", route: "IV", atc: "J01DB04", ddd: 3.0, aware: "Access" },
+      { name: "CEFEPIME", route: "IV", atc: "J01DE01", ddd: 4.0, aware: "Watch" },
+      { name: "CEFIXIME", route: "ORAL", atc: "J01DD08", ddd: 0.4, aware: "Watch" },
+      { name: "CEFOPERAZONE SULBACTAM", route: "IV", atc: "J01DD62", ddd: 4.0, aware: "Watch" },
+      { name: "CEFOTAXIME", route: "IV", atc: "J01DD01", ddd: 4.0, aware: "Watch" },
+      { name: "CEFTAZIDIME", route: "IV", atc: "J01DD02", ddd: 4.0, aware: "Watch" },
+      { name: "CEFTRIAXONE", route: "IV", atc: "J01DD04", ddd: 2.0, aware: "Watch" },
+      { name: "CEFUROXIME", route: "IV", atc: "J01DC02", ddd: 3.0, aware: "Watch" },
+      { name: "CEFUROXIME", route: "ORAL", atc: "J01DC02", ddd: 0.5, aware: "Watch" },
+      { name: "CIPROFLOXACIN", route: "IV", atc: "J01MA02", ddd: 0.8, aware: "Watch" },
+      { name: "CIPROFLOXACIN", route: "ORAL", atc: "J01MA02", ddd: 1.0, aware: "Watch" },
+      { name: "CLINDAMYCIN", route: "IV", atc: "J01FF01", ddd: 1.8, aware: "Access" },
+      { name: "CLINDAMYCIN", route: "ORAL", atc: "J01FF01", ddd: 1.2, aware: "Access" },
+      { name: "COTRIMOXAZOLE", route: "ORAL", atc: "J01EE01", ddd: 1.92, aware: "Access" },
+      { name: "ERYTHROMYCIN", route: "ORAL", atc: "J01FA01", ddd: 1.0, aware: "Watch" },
+      { name: "GENTAMICIN", route: "IV", atc: "J01GB03", ddd: 0.24, aware: "Access" },
+      { name: "LEVOFLOXACIN", route: "IV", atc: "J01MA12", ddd: 0.5, aware: "Watch" },
+      { name: "LEVOFLOXACIN", route: "ORAL", atc: "J01MA12", ddd: 0.5, aware: "Watch" },
+      { name: "LINEZOLID", route: "IV", atc: "J01XX08", ddd: 1.2, aware: "Reserve" },
+      { name: "MEROPENEM", route: "IV", atc: "J01DH02", ddd: 3.0, aware: "Watch" },
+      { name: "METRONIDAZOLE", route: "IV", atc: "J01XD01", ddd: 1.5, aware: "Access" },
+      { name: "METRONIDAZOLE", route: "ORAL", atc: "P01AB01", ddd: 2.0, aware: "Access" },
+      { name: "MOXIFLOXACIN", route: "IV", atc: "J01MA14", ddd: 0.4, aware: "Watch" },
+      { name: "PIPERACILLIN TAZOBACTAM", route: "IV", atc: "J01CR05", ddd: 14.0, aware: "Watch" },
+      { name: "PROCAIN BENZYL PENICILLIN", route: "IV", atc: "J01CE09", ddd: 0.6, aware: "Access" },
+      { name: "STREPTOMYCIN", route: "IV", atc: "J01GA01", ddd: 1.0, aware: "Access" },
+      { name: "TIGECYCLINE", route: "IV", atc: "J01AA12", ddd: 0.1, aware: "Reserve" },
+      { name: "VANCOMYCIN", route: "IV", atc: "J01XA01", ddd: 2.0, aware: "Watch" }
+    ];
+
+    const ANTIBIOTIC_ALIASES = {
+      "CEFTRIAXON": "CEFTRIAXONE",
+      "CEFOTAXIM": "CEFOTAXIME",
+      "CEFTAZIDIM": "CEFTAZIDIME",
+      "CEFIXIM": "CEFIXIME",
+      "CEFADROKSIL": "CEFADROXIL",
+      "CEFAZOLINE": "CEFAZOLIN",
+      "AMPICILIN": "AMPICILLIN",
+      "AMPISILIN": "AMPICILLIN",
+      "AMPICILIN SULBACTAM": "AMPICILLIN SULBACTAM",
+      "AMOXICILIN": "AMOXICILLIN",
+      "CO AMOXICLAV": "AMOXICILLIN CLAVULANATE",
+      "AMOXICILLIN CLAVULANAT": "AMOXICILLIN CLAVULANATE",
+      "METRONIDAZOL": "METRONIDAZOLE",
+      "CIPROFLOKSASIN": "CIPROFLOXACIN",
+      "LEVOFLOKSASIN": "LEVOFLOXACIN",
+      "AZITROMISIN": "AZITHROMYCIN",
+      "GENTAMISIN": "GENTAMICIN",
+      "AMIKASIN": "AMIKACIN",
+      "KLINDAMISIN": "CLINDAMYCIN",
+      "ERITROMISIN": "ERYTHROMYCIN",
+      "KOTRIMOKSAZOL": "COTRIMOXAZOLE",
+      "PROKAIN PENISILIN": "PROCAIN BENZYL PENICILLIN",
+      "STREPTOMISIN": "STREPTOMYCIN"
+    };
+
+    /* 2. STATE */
+    const state = {
+      view: "analysis",
+      mode: "inpatient",
+      activeKsm: "ALL",
+      isSampleData: false,
+      currentPeriodId: "",
+      currentPeriodName: "Laporan Aktif",
+      records: [],
+      whoMaster: JSON.parse(JSON.stringify(DEFAULT_WHO_MASTER)),
+      losCalcStrategy: "sum_filled",
+      denomMode: "direct",
+      directLosOverrides: {},
+      borConfig: { beds: 120, bor: 75, days: 92 },
+      outpatientVisits: { ALL: 3500 },
+      savedPeriods: [],
+      sheetsUrl: "",
+      importWorkbook: null,
+      importFileName: "",
+      importRawMatrix: [],
+      importHeaderRowIdx: 0
+    };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let appId = "ppra-quant-cerulean";
+    let isCloudReady = false;
+    let paretoChartInstance = null;
+    let awareChartInstance = null;
+    let ksmChartInstance = null;
+    let confirmCallback = null;
+
+    /* 3. UTILITIES */
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function parseIndonesianNumber(val) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim().replace(/[a-zA-Z\s]+/g, "");
+      if (!s) return 0;
+      if (s.includes(".") && s.includes(",")) {
+        s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        s = s.replace(",", ".");
+      }
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmtNum(val, decimals = 2) {
+      if (!Number.isFinite(val)) return "0";
+      return val.toLocaleString("id-ID", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function normalizeRouteAndName(rawName, rawRoute) {
+      const name = String(rawName || "").trim();
+      const routeStr = String(rawRoute || "").trim().toUpperCase();
+      let detectedRoute = "IV";
+      const oralPattern = /(\bPO\b|\bORAL\b|\(ORAL\)|\(PO\)|PERORAL|TABLET|\bTAB\b|KAPSUL|\bCAP\b|SIRUP|SYRUP)/i;
+      const ivPattern = /(\bIV\b|\(IV\)|INJ|INJEKSI|INFUS|PARENTERAL|VIAL|AMPUL)/i;
+
+      if (routeStr) {
+        if (oralPattern.test(routeStr)) detectedRoute = "ORAL";
+        else if (ivPattern.test(routeStr)) detectedRoute = "IV";
+      }
+      if (oralPattern.test(name)) detectedRoute = "ORAL";
+
+      let clean = name
+        .toUpperCase()
+        .replace(/\(ORAL\)|\(PO\)|\(IV\)|\(IM\)/gi, " ")
+        .replace(/\b(ORAL|PO|IV|IM|INJ|INJEKSI|INFUS|TABLET|TAB|KAPSUL|CAP|SIRUP|SYRUP|VIAL|AMPUL|PERORAL)\b/gi, " ")
+        .replace(/[^A-Z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (ANTIBIOTIC_ALIASES[clean]) clean = ANTIBIOTIC_ALIASES[clean];
+      return { canonicalName: clean, route: detectedRoute };
+    }
+
+    function findWhoEntry(antibioticName, route) {
+      const { canonicalName, route: normRoute } = normalizeRouteAndName(antibioticName, route);
+      const targetRoute = (route === "ORAL" || normRoute === "ORAL") ? "ORAL" : "IV";
+
+      let match = state.whoMaster.find((m) => m.name.toUpperCase() === canonicalName && m.route === targetRoute);
+      if (match) return match;
+
+      match = state.whoMaster.find(
+        (m) => m.route === targetRoute && canonicalName.length >= 4 && (canonicalName.includes(m.name.toUpperCase()) || m.name.toUpperCase().includes(canonicalName))
+      );
+      if (match) return match;
+
+      const sameName = state.whoMaster.filter(
+        (m) => m.name.toUpperCase() === canonicalName || (canonicalName.length >= 5 && canonicalName.includes(m.name.toUpperCase()))
+      );
+      return sameName.length === 1 ? sameName[0] : null;
+    }
+
+    function showToast(msg) {
+      const region = document.getElementById("toastRegion");
+      const el = document.createElement("div");
+      el.className = "toast-item";
+      el.textContent = msg;
+      region.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function openConfirm(title, msg, onOk) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = msg;
+      confirmCallback = onOk;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirm() {
+      document.getElementById("confirmModal").classList.add("hidden");
+      confirmCallback = null;
+    }
+
+    function safeLocalGet(k) { try { return window.localStorage.getItem(k); } catch { return null; } }
+    function safeLocalSet(k, v) { try { window.localStorage.setItem(k, v); } catch {} }
+
+    /* 4. STORAGE (FIREBASE CLOUD + LOCAL FALLBACK) */
+    function saveDraftLocal() {
+      safeLocalSet("ppra_cerulean_draft", JSON.stringify({
+        mode: state.mode,
+        currentPeriodId: state.currentPeriodId,
+        currentPeriodName: state.currentPeriodName,
+        isSampleData: state.isSampleData,
+        records: state.records,
+        whoMaster: state.whoMaster,
+        losCalcStrategy: state.losCalcStrategy,
+        denomMode: state.denomMode,
+        directLosOverrides: state.directLosOverrides,
+        borConfig: state.borConfig,
+        outpatientVisits: state.outpatientVisits,
+        sheetsUrl: state.sheetsUrl
+      }));
+    }
+
+    function loadDraftLocal() {
+      const raw = safeLocalGet("ppra_cerulean_draft");
+      if (!raw) return;
+      try {
+        const d = JSON.parse(raw);
+        Object.assign(state, {
+          mode: d.mode || "inpatient",
+          currentPeriodId: d.currentPeriodId || "",
+          currentPeriodName: d.currentPeriodName || "Laporan Aktif",
+          isSampleData: Boolean(d.isSampleData),
+          records: Array.isArray(d.records) ? d.records : [],
+          whoMaster: Array.isArray(d.whoMaster) && d.whoMaster.length ? d.whoMaster : state.whoMaster,
+          losCalcStrategy: d.losCalcStrategy || "sum_filled",
+          denomMode: d.denomMode || "direct",
+          directLosOverrides: d.directLosOverrides || {},
+          borConfig: d.borConfig || { beds: 120, bor: 75, days: 92 },
+          outpatientVisits: d.outpatientVisits || { ALL: 3500 },
+          sheetsUrl: d.sheetsUrl || ""
+        });
+      } catch {}
+    }
+
+    async function initCloudStorage() {
+      const statusEl = document.getElementById("cloudStatusText");
+      try {
+        appId = typeof __app_id !== "undefined" ? __app_id : "ppra-quant-cerulean";
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          statusEl.textContent = "Penyimpanan Lokal Aktif";
+          loadOfflinePeriods();
+          return;
+        }
+        const cfg = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          statusEl.textContent = "Penyimpanan Lokal Aktif";
+          loadOfflinePeriods();
+          return;
+        }
+
+        isCloudReady = true;
+        statusEl.textContent = "Tersinkron Cloud";
+        document.getElementById("footerUserId").textContent = `ID Pengguna: ${currentUser.uid}`;
+
+        const periodsCol = collection(db, "artifacts", appId, "users", currentUser.uid, "ppra_periods");
+        onSnapshot(
+          periodsCol,
+          (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
+            list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            state.savedPeriods = list;
+            renderSavedPeriodsList();
+          },
+          () => { statusEl.textContent = "Penyimpanan Lokal Aktif"; }
+        );
+      } catch {
+        statusEl.textContent = "Penyimpanan Lokal Aktif";
+        loadOfflinePeriods();
+      }
+    }
+
+    function loadOfflinePeriods() {
+      try {
+        state.savedPeriods = JSON.parse(safeLocalGet("ppra_cerulean_periods") || "[]");
+      } catch {
+        state.savedPeriods = [];
+      }
+      renderSavedPeriodsList();
+    }
+
+    async function savePeriod(name) {
+      const id = state.currentPeriodId || `prd_${Date.now()}`;
+      const periodObj = {
+        id,
+        name: name.trim() || "Laporan PPRA",
+        mode: state.mode,
+        records: state.records,
+        losCalcStrategy: state.losCalcStrategy,
+        denomMode: state.denomMode,
+        directLosOverrides: state.directLosOverrides,
+        borConfig: state.borConfig,
+        outpatientVisits: state.outpatientVisits,
+        updatedAt: Date.now()
+      };
+      state.currentPeriodId = id;
+      state.currentPeriodName = periodObj.name;
+      state.isSampleData = false;
+      saveDraftLocal();
+      document.getElementById("activePeriodLabel").textContent = `Periode: ${periodObj.name}`;
+
+      if (isCloudReady && currentUser && db) {
+        try {
+          await setDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "ppra_periods", id), periodObj);
+          showToast(`Periode "${periodObj.name}" tersimpan ke Cloud.`);
+          return;
+        } catch {}
+      }
+
+      const idx = state.savedPeriods.findIndex((p) => p.id === id);
+      if (idx >= 0) state.savedPeriods[idx] = periodObj;
+      else state.savedPeriods.unshift(periodObj);
+      safeLocalSet("ppra_cerulean_periods", JSON.stringify(state.savedPeriods));
+      renderSavedPeriodsList();
+      showToast(`Periode "${periodObj.name}" tersimpan secara lokal.`);
+    }
+
+    async function deletePeriod(id) {
+      if (isCloudReady && currentUser && db) {
+        try {
+          await deleteDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "ppra_periods", id));
+          showToast("Periode dihapus dari Cloud.");
+          return;
+        } catch {}
+      }
+      state.savedPeriods = state.savedPeriods.filter((p) => p.id !== id);
+      safeLocalSet("ppra_cerulean_periods", JSON.stringify(state.savedPeriods));
+      renderSavedPeriodsList();
+      showToast("Periode dihapus.");
+    }
+
+    /* 5. CLINICAL CALCULATION ENGINE */
+    function getUniqueKsms() {
+      const set = new Set();
+      state.records.forEach((r) => {
+        const k = String(r.ksm || "UMUM").trim().toUpperCase();
+        if (k) set.add(k);
+      });
+      return Array.from(set).sort();
+    }
+
+    function computeRawLos(filtered) {
+      if (state.losCalcStrategy === "dedup_rm") {
+        const map = new Map();
+        filtered.forEach((r) => {
+          const key = `${String(r.rm || "").trim() || r.id}__${String(r.ksm || "").trim().toUpperCase()}`;
+          const los = parseIndonesianNumber(r.los);
+          if (!map.has(key) || los > map.get(key)) map.set(key, los);
+        });
+        let sum = 0;
+        map.forEach((v) => { sum += v; });
+        return sum;
+      }
+      return filtered.reduce((acc, r) => acc + parseIndonesianNumber(r.los), 0);
+    }
+
+    function getActiveDenominator(ksmFilter, filtered) {
+      if (state.mode === "outpatient") {
+        const v = state.outpatientVisits[ksmFilter];
+        return Number.isFinite(v) && v > 0 ? v : 3500;
+      }
+      if (state.denomMode === "bor" && ksmFilter === state.activeKsm) {
+        return (Number(state.borConfig.beds) || 0) * ((Number(state.borConfig.bor) || 0) / 100) * (Number(state.borConfig.days) || 0);
+      }
+      if (typeof state.directLosOverrides[ksmFilter] === "number" && state.directLosOverrides[ksmFilter] > 0) {
+        return state.directLosOverrides[ksmFilter];
+      }
+      return computeRawLos(filtered);
+    }
+
+    function analyzeDataset(ksmFilter = "ALL") {
+      const filtered = ksmFilter === "ALL"
+        ? state.records
+        : state.records.filter((r) => String(r.ksm || "UMUM").trim().toUpperCase() === ksmFilter);
+
+      const denominator = getActiveDenominator(ksmFilter, filtered);
+      const factor = state.mode === "inpatient" ? 100 : 1000;
+      const agg = new Map();
+      const unmatched = new Map();
+      const uniqueRms = new Set();
+      let totalDotDaysAll = 0;
+
+      filtered.forEach((r) => {
+        if (r.rm) uniqueRms.add(String(r.rm).trim());
+        const grams = parseIndonesianNumber(r.grams);
+        const dotDays = parseIndonesianNumber(r.dot);
+        totalDotDaysAll += dotDays;
+
+        const { canonicalName, route } = normalizeRouteAndName(r.antibiotic, r.route);
+        const who = findWhoEntry(r.antibiotic, r.route);
+        if (!who) {
+          const uKey = `${canonicalName || r.antibiotic}__${route}`;
+          if (!unmatched.has(uKey)) unmatched.set(uKey, { name: canonicalName || r.antibiotic, route, count: 0 });
+          unmatched.get(uKey).count += 1;
+          return;
+        }
+
+        const key = `${who.name}__${who.route}`;
+        if (!agg.has(key)) {
+          agg.set(key, {
+            name: who.name,
+            route: who.route,
+            atc: who.atc,
+            dddWho: who.ddd,
+            aware: who.aware,
+            totalGrams: 0,
+            totalDdd: 0,
+            totalDotDays: 0,
+            rate: 0,
+            dotRate: 0,
+            pct: 0,
+            cumPct: 0,
+            inDu90: false
+          });
+        }
+        const entry = agg.get(key);
+        entry.totalGrams += grams;
+        entry.totalDotDays += dotDays;
+      });
+
+      const items = Array.from(agg.values());
+      let totalDddAll = 0;
+      let totalGramsAll = 0;
+
+      items.forEach((item) => {
+        item.totalDdd = item.dddWho > 0 ? item.totalGrams / item.dddWho : 0;
+        item.rate = denominator > 0 ? (item.totalDdd / denominator) * factor : 0;
+        item.dotRate = denominator > 0 ? (item.totalDotDays / denominator) * 1000 : 0;
+        totalDddAll += item.totalDdd;
+        totalGramsAll += item.totalGrams;
+      });
+
+      items.sort((a, b) => (b.rate !== a.rate ? b.rate - a.rate : b.totalDdd - a.totalDdd));
+
+      let runningCum = 0;
+      let du90Reached = false;
+      let du90Count = 0;
+      const awareTotals = { Access: 0, Watch: 0, Reserve: 0 };
+
+      items.forEach((item) => {
+        item.pct = totalDddAll > 0 ? (item.totalDdd / totalDddAll) * 100 : 0;
+        runningCum += item.pct;
+        item.cumPct = Math.min(100, runningCum);
+        if (!du90Reached) {
+          item.inDu90 = true;
+          du90Count += 1;
+          if (runningCum >= 90) du90Reached = true;
+        }
+        if (awareTotals[item.aware] !== undefined) awareTotals[item.aware] += item.totalDdd;
+      });
+
+      return {
+        ksmFilter,
+        filteredCount: filtered.length,
+        uniqueRmCount: uniqueRms.size,
+        denominator,
+        totalGramsAll,
+        totalDddAll,
+        totalRate: denominator > 0 ? (totalDddAll / denominator) * factor : 0,
+        totalDotRate: denominator > 0 ? (totalDotDaysAll / denominator) * 1000 : 0,
+        du90Count,
+        items,
+        awarePct: {
+          Access: totalDddAll > 0 ? (awareTotals.Access / totalDddAll) * 100 : 0,
+          Watch: totalDddAll > 0 ? (awareTotals.Watch / totalDddAll) * 100 : 0,
+          Reserve: totalDddAll > 0 ? (awareTotals.Reserve / totalDddAll) * 100 : 0
+        },
+        unmatched: Array.from(unmatched.values())
+      };
+    }
+
+    /* 6. RENDERING */
+    function renderAll() {
+      document.getElementById("modeInapBtn").setAttribute("aria-pressed", state.mode === "inpatient" ? "true" : "false");
+      document.getElementById("modeJalanBtn").setAttribute("aria-pressed", state.mode === "outpatient" ? "true" : "false");
+      document.getElementById("sidebarRecordCount").textContent = state.records.length;
+      document.getElementById("sidebarMasterCount").textContent = state.whoMaster.length;
+      document.getElementById("activePeriodLabel").textContent = `Periode: ${state.currentPeriodName}`;
+      document.getElementById("sampleBanner").classList.toggle("hidden", !state.isSampleData);
+
+      // Update KSM dropdown
+      const ksms = getUniqueKsms();
+      if (state.activeKsm !== "ALL" && !ksms.includes(state.activeKsm)) state.activeKsm = "ALL";
+      const ksmSel = document.getElementById("topbarKsmSelect");
+      ksmSel.innerHTML = `<option value="ALL">Gabungan Seluruh RS</option>` +
+        ksms.map((k) => `<option value="${escapeHtml(k)}" ${state.activeKsm === k ? "selected" : ""}>${escapeHtml(k)}</option>`).join("");
+
+      // Update datalists
+      const uniqueDrugs = Array.from(new Set(state.whoMaster.map((m) => m.name))).sort();
+      document.getElementById("antibioticDatalist").innerHTML = uniqueDrugs.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+      const defaultKsms = ["KSM ANAK", "KSM BEDAH", "KSM IPD", "KSM OBGYN", "KSM PARU", "ICU"];
+      document.getElementById("ksmDatalist").innerHTML = Array.from(new Set([...ksms, ...defaultKsms])).sort().map((k) => `<option value="${escapeHtml(k)}"></option>`).join("");
+
+      renderAnalysis();
+      renderRawTable();
+      renderMasterTable();
+      renderSavedPeriodsList();
+    }
+
+    function renderAnalysis() {
+      const hasData = state.records.length > 0;
+      document.getElementById("analysisEmptyState").classList.toggle("hidden", hasData);
+      document.getElementById("analysisDashboard").classList.toggle("hidden", !hasData);
+      if (!hasData) {
+        document.getElementById("unmatchedBanner").classList.add("hidden");
+        return;
+      }
+
+      const isInpatient = state.mode === "inpatient";
+      const rateUnit = isInpatient ? "DDD / 100 Hari Rawat" : "DDD / 1.000 Kunjungan";
+      const rateShort = isInpatient ? "DDD / 100 HR" : "DDD / 1.000 Kunj.";
+      const scopeLabel = state.activeKsm === "ALL" ? "Gabungan Seluruh RS" : state.activeKsm;
+
+      document.querySelectorAll(".activeKsmText").forEach((el) => { el.textContent = scopeLabel; });
+      document.getElementById("tableScopeTag").textContent = scopeLabel;
+      document.getElementById("kpiRateLabel").textContent = `Total ${rateUnit}`;
+      document.getElementById("kpiDenomLabel").textContent = isInpatient ? "Total Hari Rawat (LOS)" : "Total Kunjungan";
+      document.getElementById("colRateHeader").textContent = rateShort;
+      document.getElementById("colDotHeader").classList.toggle("hidden", !isInpatient);
+      document.getElementById("inpatientDenomBox").classList.toggle("hidden", !isInpatient);
+      document.getElementById("outpatientDenomBox").classList.toggle("hidden", isInpatient);
+
+      const res = analyzeDataset(state.activeKsm);
+
+      // Sync Denominator Inputs
+      if (isInpatient) {
+        document.getElementById("denomDirectBtn").setAttribute("aria-pressed", state.denomMode === "direct" ? "true" : "false");
+        document.getElementById("denomBorBtn").setAttribute("aria-pressed", state.denomMode === "bor" ? "true" : "false");
+        document.getElementById("denomDirectFields").classList.toggle("hidden", state.denomMode !== "direct");
+        document.getElementById("denomBorFields").classList.toggle("hidden", state.denomMode !== "bor");
+
+        const losIn = document.getElementById("directLosInput");
+        if (document.activeElement !== losIn) losIn.value = Number(res.denominator.toFixed(2));
+        document.getElementById("losStrategySelect").value = state.losCalcStrategy;
+
+        const b1 = document.getElementById("borBedsInput");
+        const b2 = document.getElementById("borPercentInput");
+        const b3 = document.getElementById("borDaysInput");
+        if (document.activeElement !== b1) b1.value = state.borConfig.beds;
+        if (document.activeElement !== b2) b2.value = state.borConfig.bor;
+        if (document.activeElement !== b3) b3.value = state.borConfig.days;
+        const borCalc = (Number(state.borConfig.beds) || 0) * ((Number(state.borConfig.bor) || 0) / 100) * (Number(state.borConfig.days) || 0);
+        document.getElementById("borComputedText").textContent = fmtNum(borCalc, 1);
+      } else {
+        const vIn = document.getElementById("outpatientVisitsInput");
+        if (document.activeElement !== vIn) vIn.value = res.denominator;
+      }
+
+      document.getElementById("printMetaText").textContent = `Periode: ${state.currentPeriodName} | Layanan: ${isInpatient ? "Rawat Inap" : "Rawat Jalan"} | Unit: ${scopeLabel} | Denominator: ${fmtNum(res.denominator, 1)}`;
+
+      // Unmatched Banner
+      const allCheck = state.activeKsm === "ALL" ? res : analyzeDataset("ALL");
+      const uBanner = document.getElementById("unmatchedBanner");
+      if (allCheck.unmatched.length > 0) {
+        uBanner.classList.remove("hidden");
+        const uList = document.getElementById("unmatchedList");
+        uList.innerHTML = allCheck.unmatched.map((u) => `
+          <button type="button" class="btn-secondary btn-compact add-unmatched-btn" data-name="${escapeHtml(u.name)}" data-route="${escapeHtml(u.route)}">
+            + ${escapeHtml(u.name)} (${escapeHtml(u.route)}) [${u.count} baris]
+          </button>
+        `).join("");
+        uList.querySelectorAll(".add-unmatched-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            switchView("master");
+            document.getElementById("masterName").value = btn.dataset.name;
+            document.getElementById("masterRoute").value = btn.dataset.route;
+            document.getElementById("masterAtc").focus();
+          });
+        });
+      } else {
+        uBanner.classList.add("hidden");
+      }
+
+      // Pediatric Notice
+      const isPed = isInpatient && /(ANAK|PEDIATRI|NICU|PICU|NEONATUS)/i.test(state.activeKsm);
+      document.getElementById("pediatricNotice").classList.toggle("hidden", !isPed);
+      if (isPed) document.getElementById("pediatricTotalDot").textContent = fmtNum(res.totalDotRate, 2);
+
+      // KPIs
+      document.getElementById("kpiRateValue").textContent = fmtNum(res.totalRate, 2);
+      document.getElementById("kpiTotalDddSub").textContent = `Total DDD: ${fmtNum(res.totalDddAll, 2)} | ${fmtNum(res.totalGramsAll, 1)} g`;
+      document.getElementById("kpiDu90Value").textContent = `${res.du90Count} / ${res.items.length}`;
+      document.getElementById("kpiAccessValue").textContent = `${fmtNum(res.awarePct.Access, 1)}%`;
+
+      const accPill = document.getElementById("kpiAccessPill");
+      if (res.awarePct.Access >= 60) {
+        accPill.className = "pill-badge pill-access";
+        accPill.textContent = "Memenuhi (>= 60%)";
+      } else {
+        accPill.className = "pill-badge pill-watch";
+        accPill.textContent = "Di bawah 60%";
+      }
+      document.getElementById("kpiAwareSub").textContent = `Watch: ${fmtNum(res.awarePct.Watch, 1)}% | Reserve: ${fmtNum(res.awarePct.Reserve, 1)}%`;
+      document.getElementById("kpiDenomValue").textContent = fmtNum(res.denominator, isInpatient ? 1 : 0);
+      document.getElementById("kpiRecordsSub").textContent = `${res.filteredCount} baris | ${res.uniqueRmCount} No. RM unik`;
+
+      // DU 90% Table
+      const tbody = document.getElementById("du90TableBody");
+      const tfoot = document.getElementById("du90TableFoot");
+      if (res.items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${isInpatient ? 12 : 11}" class="text-center py-8 text-muted">Tidak ada antibiotik yang cocok dengan Master WHO pada filter ini.</td></tr>`;
+        tfoot.innerHTML = "";
+      } else {
+        tbody.innerHTML = res.items.map((item, idx) => {
+          const isLastDu90 = item.inDu90 && (idx === res.items.length - 1 || !res.items[idx + 1].inDu90);
+          const awareClass = item.aware === "Access" ? "pill-access" : item.aware === "Watch" ? "pill-watch" : "pill-reserve";
+          return `
+            <tr class="${isLastDu90 ? "du90-divider" : ""}">
+              <td class="text-center font-mono-num text-muted">${idx + 1}</td>
+              <td>
+                <div class="font-semibold">${escapeHtml(item.name)}</div>
+                <div class="text-[11px] text-muted">Rute: ${escapeHtml(item.route)}</div>
+              </td>
+              <td class="font-mono-num">${escapeHtml(item.atc)}</td>
+              <td><span class="pill-badge ${awareClass}">${escapeHtml(item.aware)}</span></td>
+              <td class="text-right font-mono-num">${fmtNum(item.totalGrams, 2)}</td>
+              <td class="text-right font-mono-num">${fmtNum(item.dddWho, 2)}</td>
+              <td class="text-right font-mono-num">${fmtNum(item.totalDdd, 2)}</td>
+              <td class="text-right font-mono-num font-bold" style="color: var(--primary);">${fmtNum(item.rate, 2)}</td>
+              ${isInpatient ? `<td class="text-right font-mono-num">${fmtNum(item.dotRate, 2)}</td>` : ""}
+              <td class="text-right font-mono-num">${fmtNum(item.pct, 1)}%</td>
+              <td class="text-right font-mono-num">${fmtNum(item.cumPct, 1)}%</td>
+              <td><span class="pill-badge ${item.inDu90 ? "pill-du90" : "pill-neutral"}">${item.inDu90 ? "DU 90%" : "Non-DU 90%"}</span></td>
+            </tr>
+          `;
+        }).join("");
+
+        tfoot.innerHTML = `
+          <tr style="background-color: var(--bg-subtle); font-weight: 700;">
+            <td colspan="4" class="text-right text-xs uppercase">Total Keseluruhan</td>
+            <td class="text-right font-mono-num">${fmtNum(res.totalGramsAll, 2)}</td>
+            <td></td>
+            <td class="text-right font-mono-num">${fmtNum(res.totalDddAll, 2)}</td>
+            <td class="text-right font-mono-num" style="color: var(--primary);">${fmtNum(res.totalRate, 2)}</td>
+            ${isInpatient ? `<td class="text-right font-mono-num">${fmtNum(res.totalDotRate, 2)}</td>` : ""}
+            <td class="text-right font-mono-num">100,0%</td>
+            <td class="text-right font-mono-num">100,0%</td>
+            <td></td>
+          </tr>
+        `;
+      }
+
+      // KSM Comparison Data
+      const ksms = getUniqueKsms();
+      const showKsm = state.activeKsm === "ALL" && ksms.length >= 2;
+      document.getElementById("ksmChartCard").classList.toggle("hidden", !showKsm);
+      const ksmData = showKsm
+        ? ksms.map((k) => {
+            const r = analyzeDataset(k);
+            return { ksm: k, rate: r.totalRate };
+          }).sort((a, b) => b.rate - a.rate)
+        : [];
+
+      renderCharts(res, ksmData, rateShort);
+    }
+
+    function renderCharts(res, ksmData, rateShort) {
+      if (typeof window.Chart === "undefined") return;
+      const st = getComputedStyle(document.documentElement);
+      const cText = st.getPropertyValue("--text-main").trim();
+      const cMuted = st.getPropertyValue("--text-muted").trim();
+      const cBorder = st.getPropertyValue("--border-soft").trim();
+      const cPrimary = st.getPropertyValue("--primary").trim();
+      const cPastel = st.getPropertyValue("--pastel-accent").trim();
+      const cAccess = st.getPropertyValue("--access-text").trim();
+      const cWatch = st.getPropertyValue("--watch-text").trim();
+      const cReserve = st.getPropertyValue("--reserve-text").trim();
+
+      // 1. Pareto Chart
+      const top = res.items.slice(0, 14);
+      const pCtx = document.getElementById("paretoChart").getContext("2d");
+      if (paretoChartInstance) paretoChartInstance.destroy();
+      paretoChartInstance = new window.Chart(pCtx, {
+        data: {
+          labels: top.map((i) => `${i.name} (${i.route})`),
+          datasets: [
+            {
+              type: "bar",
+              label: rateShort,
+              data: top.map((i) => Number(i.rate.toFixed(2))),
+              backgroundColor: top.map((i) => (i.inDu90 ? cPrimary : cPastel)),
+              borderRadius: 6,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "% Kumulatif",
+              data: top.map((i) => Number(i.cumPct.toFixed(1))),
+              borderColor: cWatch,
+              backgroundColor: cWatch,
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.2,
+              yAxisID: "y1"
+            },
+            {
+              type: "line",
+              label: "Batas 90%",
+              data: top.map(() => 90),
+              borderColor: cReserve,
+              borderWidth: 1.5,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: cText, boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: cMuted, font: { size: 10 }, maxRotation: 35 }, grid: { display: false } },
+            y: { position: "left", beginAtZero: true, title: { display: true, text: rateShort, color: cMuted }, ticks: { color: cMuted }, grid: { color: cBorder } },
+            y1: { position: "right", beginAtZero: true, max: 100, title: { display: true, text: "% Kumulatif", color: cMuted }, ticks: { color: cMuted, callback: (v) => `${v}%` }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      // 2. WHO AWaRe Horizontal Bar
+      const aCtx = document.getElementById("awareChart").getContext("2d");
+      if (awareChartInstance) awareChartInstance.destroy();
+      awareChartInstance = new window.Chart(aCtx, {
+        type: "bar",
+        data: {
+          labels: ["Access", "Watch", "Reserve"],
+          datasets: [{
+            data: [
+              Number(res.awarePct.Access.toFixed(1)),
+              Number(res.awarePct.Watch.toFixed(1)),
+              Number(res.awarePct.Reserve.toFixed(1))
+            ],
+            backgroundColor: [cAccess, cWatch, cReserve],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, max: 100, ticks: { color: cMuted, callback: (v) => `${v}%` }, grid: { color: cBorder } },
+            y: { ticks: { color: cText, font: { weight: "600" } }, grid: { display: false } }
+          }
+        }
+      });
+
+      document.getElementById("awareLegendRow").innerHTML = `
+        <div><span class="pill-badge pill-access">Access</span><div class="font-mono-num font-bold mt-1">${fmtNum(res.awarePct.Access, 1)}%</div></div>
+        <div><span class="pill-badge pill-watch">Watch</span><div class="font-mono-num font-bold mt-1">${fmtNum(res.awarePct.Watch, 1)}%</div></div>
+        <div><span class="pill-badge pill-reserve">Reserve</span><div class="font-mono-num font-bold mt-1">${fmtNum(res.awarePct.Reserve, 1)}%</div></div>
+      `;
+
+      // 3. KSM Comparison
+      if (ksmData.length >= 2) {
+        const kCtx = document.getElementById("ksmCompareChart").getContext("2d");
+        if (ksmChartInstance) ksmChartInstance.destroy();
+        ksmChartInstance = new window.Chart(kCtx, {
+          type: "bar",
+          data: {
+            labels: ksmData.map((d) => d.ksm),
+            datasets: [{
+              label: rateShort,
+              data: ksmData.map((d) => Number(d.rate.toFixed(2))),
+              backgroundColor: cPrimary,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: cText }, grid: { display: false } },
+              y: { beginAtZero: true, title: { display: true, text: rateShort, color: cMuted }, ticks: { color: cMuted }, grid: { color: cBorder } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderRawTable() {
+      const q = (document.getElementById("rawSearchInput").value || "").trim().toLowerCase();
+      const filtered = state.records.filter((r) => !q ||
+        String(r.rm || "").toLowerCase().includes(q) ||
+        String(r.ksm || "").toLowerCase().includes(q) ||
+        String(r.antibiotic || "").toLowerCase().includes(q)
+      );
+      document.getElementById("rawCountInfo").textContent = `Menampilkan ${filtered.length} dari ${state.records.length} baris`;
+      const tbody = document.getElementById("rawTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-muted">Belum ada data mentah. Unggah file Excel atau tambah baris manual.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.slice(0, 250).map((r, idx) => {
+        const who = findWhoEntry(r.antibiotic, r.route);
+        return `
+          <tr>
+            <td class="font-mono-num text-muted">${idx + 1}</td>
+            <td class="font-mono-num">${escapeHtml(r.rm || "-")}</td>
+            <td>${escapeHtml(r.ksm || "-")}</td>
+            <td class="font-semibold">${escapeHtml(r.antibiotic)}</td>
+            <td><span class="tag-rect">${escapeHtml(r.route || "IV")}</span></td>
+            <td class="text-right font-mono-num">${fmtNum(parseIndonesianNumber(r.grams), 2)}</td>
+            <td class="text-right font-mono-num">${r.los ? fmtNum(parseIndonesianNumber(r.los), 0) : "-"}</td>
+            <td class="text-right font-mono-num">${r.dot ? fmtNum(parseIndonesianNumber(r.dot), 0) : "-"}</td>
+            <td>${who ? `<span class="pill-badge pill-access font-mono-num">${escapeHtml(who.atc)}</span>` : `<span class="pill-badge pill-reserve">Belum Cocok</span>`}</td>
+            <td class="text-right"><button type="button" class="btn-danger btn-compact del-raw-btn" data-id="${escapeHtml(r.id)}">Hapus</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".del-raw-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.records = state.records.filter((x) => x.id !== btn.dataset.id);
+          saveDraftLocal();
+          renderAll();
+        });
+      });
+    }
+
+    function renderMasterTable() {
+      const q = (document.getElementById("masterSearchInput").value || "").trim().toLowerCase();
+      const filtered = state.whoMaster.map((m, i) => ({ ...m, _idx: i })).filter((m) => !q ||
+        m.name.toLowerCase().includes(q) || m.atc.toLowerCase().includes(q) || m.aware.toLowerCase().includes(q)
+      );
+      document.getElementById("masterCountInfo").textContent = `${filtered.length} dari ${state.whoMaster.length} entri`;
+      const tbody = document.getElementById("masterTableBody");
+      tbody.innerHTML = filtered.map((m) => {
+        const cls = m.aware === "Access" ? "pill-access" : m.aware === "Watch" ? "pill-watch" : "pill-reserve";
+        return `
+          <tr>
+            <td class="font-semibold">${escapeHtml(m.name)}</td>
+            <td><span class="tag-rect">${escapeHtml(m.route)}</span></td>
+            <td class="font-mono-num">${escapeHtml(m.atc)}</td>
+            <td class="text-right font-mono-num">${fmtNum(m.ddd, 2)}</td>
+            <td><span class="pill-badge ${cls}">${escapeHtml(m.aware)}</span></td>
+            <td class="text-right whitespace-nowrap">
+              <button type="button" class="btn-secondary btn-compact edit-m-btn mr-1" data-idx="${m._idx}">Edit</button>
+              <button type="button" class="btn-danger btn-compact del-m-btn" data-idx="${m._idx}">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".edit-m-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.idx);
+          const item = state.whoMaster[i];
+          document.getElementById("masterEditIndex").value = i;
+          document.getElementById("masterName").value = item.name;
+          document.getElementById("masterRoute").value = item.route;
+          document.getElementById("masterAtc").value = item.atc;
+          document.getElementById("masterDdd").value = item.ddd;
+          document.getElementById("masterAware").value = item.aware;
+          document.getElementById("cancelMasterEditBtn").classList.remove("hidden");
+          document.getElementById("submitMasterBtn").textContent = "Perbarui Entri";
+        });
+      });
+
+      tbody.querySelectorAll(".del-m-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.idx);
+          const item = state.whoMaster[i];
+          openConfirm("Hapus Entri Master WHO", `Hapus ${item.name} (${item.route}) dari Master WHO?`, () => {
+            state.whoMaster.splice(i, 1);
+            saveDraftLocal();
+            renderAll();
+          });
+        });
+      });
+    }
+
+    function renderSavedPeriodsList() {
+      const box = document.getElementById("savedPeriodsList");
+      if (!state.savedPeriods.length) {
+        box.innerHTML = `<p class="text-xs text-muted py-2">Belum ada periode tersimpan.</p>`;
+        return;
+      }
+      box.innerHTML = state.savedPeriods.map((p) => `
+        <div class="surface-subtle p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-semibold">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-muted">${p.mode === "outpatient" ? "Rawat Jalan" : "Rawat Inap"} | ${(p.records || []).length} baris</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" class="btn-pastel btn-compact load-p-btn" data-id="${escapeHtml(p.id)}">Muat</button>
+            <button type="button" class="btn-danger btn-compact del-p-btn" data-id="${escapeHtml(p.id)}">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll(".load-p-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = state.savedPeriods.find((x) => x.id === btn.dataset.id);
+          if (!p) return;
+          state.currentPeriodId = p.id;
+          state.currentPeriodName = p.name;
+          state.mode = p.mode || "inpatient";
+          state.records = p.records || [];
+          state.isSampleData = false;
+          state.activeKsm = "ALL";
+          saveDraftLocal();
+          renderAll();
+          switchView("analysis");
+          showToast(`Periode "${p.name}" dimuat.`);
+        });
+      });
+
+      box.querySelectorAll(".del-p-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openConfirm("Hapus Periode", "Hapus laporan tersimpan ini secara permanen?", () => deletePeriod(btn.dataset.id));
+        });
+      });
+    }
+
+    /* 7. EXCEL IMPORT & EXPORT */
+    function handleFileSelected(file) {
+      if (!file || typeof window.XLSX === "undefined") return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = window.XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          state.importWorkbook = wb;
+          state.importFileName = file.name;
+          const sel = document.getElementById("sheetSelect");
+          sel.innerHTML = wb.SheetNames.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+          const preferred = wb.SheetNames.find((n) => /(total\s*ksm|mentah|data)/i.test(n)) || wb.SheetNames[0];
+          sel.value = preferred;
+          inspectSheet(preferred);
+          document.getElementById("importPreviewBox").classList.remove("hidden");
+        } catch {
+          showToast("Gagal membaca file Excel/CSV.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function inspectSheet(sheetName) {
+      const matrix = window.XLSX.utils.sheet_to_json(state.importWorkbook.Sheets[sheetName], { header: 1, defval: "" });
+      state.importRawMatrix = matrix;
+      let bestRow = 0;
+      let bestScore = -1;
+      const kws = ["RM", "KSM", "ANTIBIOTIK", "OBAT", "PEMAKAIAN", "GRAM", "LOS", "LAMA", "RUTE"];
+      for (let i = 0; i < Math.min(15, matrix.length); i++) {
+        let score = 0;
+        (matrix[i] || []).forEach((c) => {
+          const t = String(c || "").toUpperCase();
+          if (kws.some((k) => t.includes(k))) score++;
+        });
+        if (score > bestScore) { bestScore = score; bestRow = i; }
+      }
+      state.importHeaderRowIdx = bestRow;
+      const headers = (matrix[bestRow] || []).map((h, idx) => ({ idx, label: String(h || "").trim() || `Kolom ${idx + 1}` }));
+      document.getElementById("importFileName").textContent = `${state.importFileName} (Sheet: ${sheetName})`;
+      document.getElementById("importFileMeta").textContent = `Header di baris ${bestRow + 1} | ${Math.max(0, matrix.length - bestRow - 1)} baris data.`;
+
+      const fill = (id, opt, rx) => {
+        const s = document.getElementById(id);
+        let html = opt ? `<option value="-1">(Tidak digunakan)</option>` : "";
+        let picked = opt ? -1 : 0;
+        headers.forEach((h) => {
+          html += `<option value="${h.idx}">${escapeHtml(h.label)}</option>`;
+          if (picked === (opt ? -1 : 0) && rx.test(h.label)) picked = h.idx;
+        });
+        s.innerHTML = html;
+        s.value = String(picked);
+      };
+      fill("mapRm", true, /(NO\.?\s*RM|REKAM|\bRM\b)/i);
+      fill("mapKsm", true, /(KSM|POLI|RUANG|UNIT)/i);
+      fill("mapAntibiotic", false, /(ANTIBIOTIK|OBAT)/i);
+      fill("mapGrams", false, /(PEMAKAIAN|GRAM|\bGR\b)/i);
+      fill("mapLos", true, /(LAMA\s*RAWAT|HARI\s*RAWAT|\bLOS\b)/i);
+      fill("mapRoute", true, /(RUTE|ROUTE)/i);
+      fill("mapDot", true, /(LAMA\s*PEMBERIAN|\bDOT\b)/i);
+    }
+
+    function executeImport() {
+      const iRm = Number(document.getElementById("mapRm").value);
+      const iKsm = Number(document.getElementById("mapKsm").value);
+      const iAb = Number(document.getElementById("mapAntibiotic").value);
+      const iGr = Number(document.getElementById("mapGrams").value);
+      const iLos = Number(document.getElementById("mapLos").value);
+      const iRt = Number(document.getElementById("mapRoute").value);
+      const iDot = Number(document.getElementById("mapDot").value);
+
+      const parsed = [];
+      let lastKsm = "UMUM";
+      for (let i = state.importHeaderRowIdx + 1; i < state.importRawMatrix.length; i++) {
+        const row = state.importRawMatrix[i];
+        if (!row) continue;
+        const ab = iAb >= 0 ? String(row[iAb] || "").trim() : "";
+        const gr = iGr >= 0 ? parseIndonesianNumber(row[iGr]) : 0;
+        if (!ab || /^(TOTAL|JUMLAH|GRAND\s*TOTAL)/i.test(ab) || gr <= 0) continue;
+
+        let ksm = iKsm >= 0 ? String(row[iKsm] || "").trim().toUpperCase() : "";
+        if (ksm) lastKsm = ksm; else ksm = lastKsm;
+        const { route } = normalizeRouteAndName(ab, iRt >= 0 ? row[iRt] : "");
+
+        parsed.push({
+          id: `imp_${Date.now()}_${i}`,
+          rm: iRm >= 0 ? String(row[iRm] || "").trim() : "",
+          ksm,
+          antibiotic: ab,
+          route,
+          grams: gr,
+          los: iLos >= 0 ? parseIndonesianNumber(row[iLos]) : 0,
+          dot: iDot >= 0 ? parseIndonesianNumber(row[iDot]) : 0
+        });
+      }
+
+      if (!parsed.length) {
+        showToast("Tidak ditemukan baris valid. Periksa pemetaan kolom.");
+        return;
+      }
+
+      state.records = document.getElementById("importModeSelect").value === "replace" ? parsed : [...state.records, ...parsed];
+      state.isSampleData = false;
+      state.activeKsm = "ALL";
+      state.directLosOverrides = {};
+      document.getElementById("importPreviewBox").classList.add("hidden");
+      saveDraftLocal();
+      renderAll();
+      switchView("analysis");
+      showToast(`Berhasil mengimpor ${parsed.length} baris data.`);
+    }
+
+    function buildExportBundle() {
+      const isIn = state.mode === "inpatient";
+      const rateLbl = isIn ? "DDD/100 Hari Rawat" : "DDD/1.000 Kunjungan";
+      const makeRows = (r) => {
+        const rows = [
+          ["EVALUASI KUANTITATIF ANTIBIOTIK (PPRA)"],
+          ["Unit", r.ksmFilter === "ALL" ? "Gabungan Seluruh RS" : r.ksmFilter],
+          [isIn ? "Total LOS" : "Total Kunjungan", Number(r.denominator.toFixed(2))],
+          ["Total DDD", Number(r.totalDddAll.toFixed(2))],
+          [rateLbl, Number(r.totalRate.toFixed(2))],
+          [],
+          ["Peringkat", "Antibiotik", "Rute", "Kode ATC", "AWaRe", "Total Gram", "DDD WHO", "Total DDD", rateLbl, "DOT/1.000 HR", "% Proporsi", "% Kumulatif", "Status DU 90%"]
+        ];
+        r.items.forEach((it, idx) => rows.push([
+          idx + 1, it.name, it.route, it.atc, it.aware,
+          Number(it.totalGrams.toFixed(2)), it.dddWho, Number(it.totalDdd.toFixed(2)),
+          Number(it.rate.toFixed(2)), isIn ? Number(it.dotRate.toFixed(2)) : "",
+          Number(it.pct.toFixed(1)), Number(it.cumPct.toFixed(1)), it.inDu90 ? "DU 90%" : "Non-DU 90%"
+        ]));
+        return rows;
+      };
+
+      const gabunganRows = makeRows(analyzeDataset("ALL"));
+      const ksms = getUniqueKsms();
+      const ksmCompareRows = [["KSM", isIn ? "Total LOS" : "Total Kunjungan", "Total DDD", rateLbl, "% Access"]];
+      const perKsmSheets = {};
+      ksms.forEach((k) => {
+        const r = analyzeDataset(k);
+        ksmCompareRows.push([k, Number(r.denominator.toFixed(2)), Number(r.totalDddAll.toFixed(2)), Number(r.totalRate.toFixed(2)), Number(r.awarePct.Access.toFixed(1))]);
+        perKsmSheets[k] = makeRows(r);
+      });
+      const rawRows = [
+        ["No. RM", "KSM", "Antibiotik", "Rute", "Gram", "LOS", "DOT"],
+        ...state.records.map((r) => [r.rm, r.ksm, r.antibiotic, r.route, parseIndonesianNumber(r.grams), parseIndonesianNumber(r.los), parseIndonesianNumber(r.dot)])
+      ];
+      return { gabunganRows, ksmCompareRows, perKsmSheets, rawRows };
+    }
+
+    function exportExcel() {
+      if (!state.records.length) { showToast("Belum ada data untuk diekspor."); return; }
+      if (typeof window.XLSX === "undefined") { showToast("Pustaka Excel sedang dimuat."); return; }
+      const b = buildExportBundle();
+      const wb = window.XLSX.utils.book_new();
+      const used = new Set();
+      const safe = (n) => {
+        let base = String(n).replace(/[\\/?*[\]:]/g, "").substring(0, 31) || "Sheet";
+        let cand = base, i = 1;
+        while (used.has(cand)) cand = base.substring(0, 28) + `_${i++}`;
+        used.add(cand);
+        return cand;
+      };
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(b.gabunganRows), safe("Ringkasan Total"));
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(b.ksmCompareRows), safe("Perbandingan KSM"));
+      Object.keys(b.perKsmSheets).forEach((k) => window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(b.perKsmSheets[k]), safe(`DDD ${k}`)));
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(b.rawRows), safe("Data Mentah"));
+      window.XLSX.writeFile(wb, `Rekap_PPRA_${Date.now()}.xlsx`);
+      showToast("File Excel multi-sheet berhasil diunduh.");
+    }
+
+    /* 8. SAMPLE DATA (6 KSM TW 3 2026) */
+    function loadSampleData() {
+      state.records = [
+        { id: "s1", rm: "0041201", ksm: "KSM IPD", antibiotic: "CEFTRIAXONE", route: "IV", grams: 14, los: 7, dot: 7 },
+        { id: "s2", rm: "0041201", ksm: "KSM IPD", antibiotic: "AZITHROMYCIN", route: "ORAL", grams: 2.5, los: 0, dot: 5 },
+        { id: "s3", rm: "0041202", ksm: "KSM IPD", antibiotic: "LEVOFLOXACIN", route: "IV", grams: 3.75, los: 5, dot: 5 },
+        { id: "s4", rm: "0041203", ksm: "KSM IPD", antibiotic: "AMPICILLIN SULBACTAM", route: "IV", grams: 24, los: 6, dot: 4 },
+        { id: "s5", rm: "0041204", ksm: "KSM BEDAH", antibiotic: "CEFAZOLIN", route: "IV", grams: 9, los: 3, dot: 2 },
+        { id: "s6", rm: "0041205", ksm: "KSM BEDAH", antibiotic: "CEFTRIAXONE", route: "IV", grams: 8, los: 4, dot: 4 },
+        { id: "s7", rm: "0041205", ksm: "KSM BEDAH", antibiotic: "METRONIDAZOLE", route: "IV", grams: 6, los: 0, dot: 4 },
+        { id: "s8", rm: "0041206", ksm: "KSM ANAK", antibiotic: "AMPICILLIN", route: "IV", grams: 12, los: 5, dot: 5 },
+        { id: "s9", rm: "0041206", ksm: "KSM ANAK", antibiotic: "GENTAMICIN", route: "IV", grams: 0.48, los: 0, dot: 5 },
+        { id: "s10", rm: "0041207", ksm: "KSM ANAK", antibiotic: "CEFOTAXIME", route: "IV", grams: 9, los: 6, dot: 5 },
+        { id: "s11", rm: "0041208", ksm: "KSM OBGYN", antibiotic: "CEFAZOLIN", route: "IV", grams: 12, los: 3, dot: 2 },
+        { id: "s12", rm: "0041209", ksm: "KSM OBGYN", antibiotic: "AMOXICILLIN", route: "ORAL", grams: 7.5, los: 3, dot: 5 },
+        { id: "s13", rm: "0041210", ksm: "KSM PARU", antibiotic: "LEVOFLOXACIN", route: "IV", grams: 5.25, los: 7, dot: 7 },
+        { id: "s14", rm: "0041211", ksm: "KSM PARU", antibiotic: "CEFTRIAXONE", route: "IV", grams: 12, los: 6, dot: 6 },
+        { id: "s15", rm: "0041212", ksm: "ICU", antibiotic: "MEROPENEM", route: "IV", grams: 21, los: 8, dot: 7 },
+        { id: "s16", rm: "0041212", ksm: "ICU", antibiotic: "AMIKACIN", route: "IV", grams: 5, los: 0, dot: 5 },
+        { id: "s17", rm: "0041213", ksm: "ICU", antibiotic: "LINEZOLID", route: "IV", grams: 6, los: 6, dot: 5 }
+      ];
+      state.isSampleData = true;
+      state.activeKsm = "ALL";
+      state.directLosOverrides = {};
+      saveDraftLocal();
+      renderAll();
+      switchView("analysis");
+      showToast("Data contoh simulasi TW 3 2026 (6 KSM) berhasil dimuat.");
+    }
+
+    /* 9. NAVIGATION & THEME */
+    function switchView(viewName) {
+      state.view = viewName;
+      const views = {
+        analysis: { el: "viewAnalysis", title: "Ringkasan Evaluasi Kuantitatif Antibiotik", sub: "Analisis otomatis metode WHO ATC/DDD, profil DU 90%, kategori WHO AWaRe, dan perbandingan antar KSM." },
+        input: { el: "viewInput", title: "Input & Data Mentah Penggunaan Antibiotik", sub: "Unggah file Excel/CSV ekspor SIMRS atau tambahkan catatan penggunaan pasien secara manual." },
+        master: { el: "viewMaster", title: "Master Database WHO ATC/DDD & AWaRe", sub: "Standar dosis pemeliharaan harian (DDD) WHO dan klasifikasi AWaRe 2023 untuk pencocokan otomatis." },
+        cloud: { el: "viewCloud", title: "Cloud Storage & Integrasi Google Sheets", sub: "Kelola arsip periode laporan rumah sakit dan sinkronkan hasil rekap ke Google Spreadsheet." }
+      };
+      Object.keys(views).forEach((k) => {
+        document.getElementById(views[k].el).classList.toggle("hidden", k !== viewName);
+      });
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        if (btn.dataset.view === viewName) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+      });
+      document.getElementById("mainPageTitle").textContent = views[viewName].title;
+      document.getElementById("mainPageSubtitle").textContent = views[viewName].sub;
+      document.body.classList.remove("mobile-drawer-open");
+      if (viewName === "analysis") renderAnalysis();
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      safeLocalSet("ppra_cerulean_theme", theme);
+      const isDark = theme === "dark";
+      document.getElementById("iconSun").classList.toggle("hidden", !isDark);
+      document.getElementById("iconMoon").classList.toggle("hidden", isDark);
+      if (state.records.length > 0 && state.view === "analysis") renderAnalysis();
+    }
+
+    /* 10. EVENT BINDINGS */
+    function bindEvents() {
+      // Sidebar & Drawer
+      document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+      document.getElementById("mobileMenuBtn").addEventListener("click", () => document.body.classList.add("mobile-drawer-open"));
+      document.getElementById("closeMobileDrawerBtn").addEventListener("click", () => document.body.classList.remove("mobile-drawer-open"));
+      document.getElementById("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("mobile-drawer-open"));
+      document.getElementById("desktopCollapseBtn").addEventListener("click", () => document.body.classList.toggle("sidebar-collapsed"));
+
+      // Theme & Mode
+      document.getElementById("themeToggleBtn").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+      document.getElementById("modeInapBtn").addEventListener("click", () => { state.mode = "inpatient"; saveDraftLocal(); renderAll(); });
+      document.getElementById("modeJalanBtn").addEventListener("click", () => { state.mode = "outpatient"; saveDraftLocal(); renderAll(); });
+      document.getElementById("topbarKsmSelect").addEventListener("change", (e) => { state.activeKsm = e.target.value; renderAnalysis(); });
+
+      // Export & Print
+      document.getElementById("topbarExportBtn").addEventListener("click", exportExcel);
+      document.getElementById("topbarPrintBtn").addEventListener("click", () => window.print());
+
+      // Sample & Clear
+      document.getElementById("loadSampleTopBtn").addEventListener("click", loadSampleData);
+      document.getElementById("emptySampleBtn").addEventListener("click", loadSampleData);
+      document.getElementById("emptyUploadBtn").addEventListener("click", () => switchView("input"));
+      const clearAction = () => {
+        state.records = [];
+        state.isSampleData = false;
+        state.directLosOverrides = {};
+        saveDraftLocal();
+        renderAll();
+        showToast("Data berhasil dikosongkan.");
+      };
+      document.getElementById("clearDataTopBtn").addEventListener("click", clearAction);
+      document.getElementById("dismissSampleBtn").addEventListener("click", clearAction);
+      document.getElementById("clearRawBtn").addEventListener("click", () => {
+        if (!state.records.length) return;
+        openConfirm("Hapus Semua Data", `Hapus seluruh ${state.records.length} baris data mentah?`, clearAction);
+      });
+
+      // Denominator Controls
+      document.getElementById("denomDirectBtn").addEventListener("click", () => { state.denomMode = "direct"; saveDraftLocal(); renderAnalysis(); });
+      document.getElementById("denomBorBtn").addEventListener("click", () => { state.denomMode = "bor"; saveDraftLocal(); renderAnalysis(); });
+      document.getElementById("directLosInput").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (Number.isFinite(v) && v > 0) state.directLosOverrides[state.activeKsm] = v;
+        else delete state.directLosOverrides[state.activeKsm];
+        saveDraftLocal();
+        renderAnalysis();
+      });
+      document.getElementById("losStrategySelect").addEventListener("change", (e) => {
+        state.losCalcStrategy = e.target.value;
+        delete state.directLosOverrides[state.activeKsm];
+        saveDraftLocal();
+        renderAnalysis();
+      });
+      document.getElementById("resetLosBtn").addEventListener("click", () => {
+        delete state.directLosOverrides[state.activeKsm];
+        saveDraftLocal();
+        renderAnalysis();
+      });
+      ["borBedsInput", "borPercentInput", "borDaysInput"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", () => {
+          state.borConfig = {
+            beds: parseFloat(document.getElementById("borBedsInput").value) || 0,
+            bor: parseFloat(document.getElementById("borPercentInput").value) || 0,
+            days: parseFloat(document.getElementById("borDaysInput").value) || 0
+          };
+          saveDraftLocal();
+          renderAnalysis();
+        });
+      });
+      document.getElementById("outpatientVisitsInput").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (Number.isFinite(v) && v > 0) {
+          state.outpatientVisits[state.activeKsm] = v;
+          saveDraftLocal();
+          renderAnalysis();
+        }
+      });
+
+      // File Import
+      const fIn = document.getElementById("fileInput");
+      const dz = document.getElementById("dropzone");
+      document.getElementById("triggerFileBtn").addEventListener("click", () => fIn.click());
+      fIn.addEventListener("change", (e) => handleFileSelected(e.target.files[0]));
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag-over"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("drag-over"));
+      dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("drag-over"); if (e.dataTransfer.files[0]) handleFileSelected(e.dataTransfer.files[0]); });
+      document.getElementById("sheetSelect").addEventListener("change", (e) => inspectSheet(e.target.value));
+      document.getElementById("cancelImportBtn").addEventListener("click", () => { document.getElementById("importPreviewBox").classList.add("hidden"); fIn.value = ""; });
+      document.getElementById("confirmImportBtn").addEventListener("click", executeImport);
+
+      document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+        if (typeof window.XLSX === "undefined") return;
+        const wb = window.XLSX.utils.book_new();
+        const rows = [
+          ["NO. RM", "KSM", "LAMA RAWAT INAP (HARI)", "JENIS ANTIBIOTIK", "RUTE", "TOTAL PEMAKAIAN ANTIBIOTIK", "LAMA PEMBERIAN (HARI)"],
+          ["00123456", "KSM IPD", 5, "CEFTRIAXONE", "IV", 10, 5],
+          ["00123456", "KSM IPD", "", "AZITHROMYCIN", "ORAL", 1.5, 3]
+        ];
+        window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(rows), "TOTAL KSM");
+        window.XLSX.writeFile(wb, "Template_PPRA_Quant.xlsx");
+      });
+
+      // Manual Entry
+      document.getElementById("manualEntryForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const grams = parseIndonesianNumber(document.getElementById("manualGrams").value);
+        if (grams <= 0) { showToast("Total pemakaian gram harus lebih dari 0."); return; }
+        state.records.push({
+          id: `man_${Date.now()}`,
+          rm: document.getElementById("manualRm").value.trim(),
+          ksm: document.getElementById("manualKsm").value.trim().toUpperCase(),
+          antibiotic: document.getElementById("manualAntibiotic").value.trim(),
+          route: document.getElementById("manualRoute").value,
+          grams,
+          los: parseIndonesianNumber(document.getElementById("manualLos").value),
+          dot: parseIndonesianNumber(document.getElementById("manualDot").value)
+        });
+        state.isSampleData = false;
+        e.target.reset();
+        document.getElementById("manualRoute").value = "IV";
+        saveDraftLocal();
+        renderAll();
+        showToast("Baris data berhasil ditambahkan.");
+      });
+      document.getElementById("rawSearchInput").addEventListener("input", renderRawTable);
+
+      // Master WHO
+      document.getElementById("masterForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const idx = Number(document.getElementById("masterEditIndex").value);
+        const entry = {
+          name: document.getElementById("masterName").value.trim().toUpperCase(),
+          route: document.getElementById("masterRoute").value,
+          atc: document.getElementById("masterAtc").value.trim().toUpperCase(),
+          ddd: parseIndonesianNumber(document.getElementById("masterDdd").value),
+          aware: document.getElementById("masterAware").value
+        };
+        if (idx >= 0) state.whoMaster[idx] = entry;
+        else state.whoMaster.push(entry);
+        state.whoMaster.sort((a, b) => a.name.localeCompare(b.name));
+        e.target.reset();
+        document.getElementById("masterEditIndex").value = "-1";
+        document.getElementById("cancelMasterEditBtn").classList.add("hidden");
+        document.getElementById("submitMasterBtn").textContent = "Simpan ke Master WHO";
+        saveDraftLocal();
+        renderAll();
+        showToast("Master WHO berhasil diperbarui.");
+      });
+      document.getElementById("cancelMasterEditBtn").addEventListener("click", () => {
+        document.getElementById("masterForm").reset();
+        document.getElementById("masterEditIndex").value = "-1";
+        document.getElementById("cancelMasterEditBtn").classList.add("hidden");
+        document.getElementById("submitMasterBtn").textContent = "Simpan ke Master WHO";
+      });
+      document.getElementById("masterSearchInput").addEventListener("input", renderMasterTable);
+      document.getElementById("resetMasterBtn").addEventListener("click", () => {
+        openConfirm("Reset Master WHO", "Kembalikan database ke standar WHO ATC/DDD bawaan?", () => {
+          state.whoMaster = JSON.parse(JSON.stringify(DEFAULT_WHO_MASTER));
+          saveDraftLocal();
+          renderAll();
+        });
+      });
+
+      // Cloud & Google Sheets
+      document.getElementById("savePeriodForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        savePeriod(document.getElementById("periodNameInput").value);
+      });
+      document.getElementById("newPeriodBtn").addEventListener("click", () => {
+        state.currentPeriodId = "";
+        state.currentPeriodName = "Laporan Baru";
+        state.records = [];
+        state.isSampleData = false;
+        saveDraftLocal();
+        renderAll();
+        showToast("Sesi periode baru siap digunakan.");
+      });
+      document.getElementById("saveSheetsUrlBtn").addEventListener("click", () => {
+        state.sheetsUrl = document.getElementById("sheetsUrlInput").value.trim();
+        saveDraftLocal();
+        showToast("URL Google Apps Script disimpan.");
+      });
+      document.getElementById("syncSheetsBtn").addEventListener("click", async () => {
+        const url = document.getElementById("sheetsUrlInput").value.trim();
+        const msg = document.getElementById("sheetsStatusMsg");
+        if (!url) { showToast("Masukkan URL Web App Apps Script terlebih dahulu."); return; }
+        if (!state.records.length) { showToast("Belum ada data untuk dikirim."); return; }
+        state.sheetsUrl = url;
+        saveDraftLocal();
+        msg.classList.remove("hidden");
+        msg.style.color = "var(--text-muted)";
+        msg.textContent = "Mengirim rekap ke Google Sheets...";
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(buildExportBundle())
+          });
+          msg.style.color = "var(--access-text)";
+          msg.textContent = "Data berhasil dikirim ke Google Sheets.";
+          showToast("Rekap terkirim ke Google Sheets.");
+        } catch (err) {
+          msg.style.color = "var(--reserve-text)";
+          msg.textContent = `Gagal mengirim: ${err.message}`;
+        }
+      });
+      document.getElementById("copyAppsScriptBtn").addEventListener("click", () => {
+        const ta = document.createElement("textarea");
+        ta.value = document.getElementById("appsScriptCode").textContent;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Kode Apps Script disalin ke clipboard.");
+      });
+
+      // Confirm Modal & Escape key
+      document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        const fn = confirmCallback;
+        closeConfirm();
+        if (typeof fn === "function") fn();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeConfirm();
+          document.body.classList.remove("mobile-drawer-open");
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyTheme(safeLocalGet("ppra_cerulean_theme") || "light");
+      loadDraftLocal();
+      document.getElementById("sheetsUrlInput").value = state.sheetsUrl || "";
+      bindEvents();
+      // Load sample data on first open if completely empty so user immediately sees Cerulean Mist preview
+      if (state.records.length === 0 && !safeLocalGet("ppra_cerulean_draft")) {
+        loadSampleData();
+      } else {
+        renderAll();
+      }
+      initCloudStorage();
+    });
+  </script>
+</body>
+</html>
